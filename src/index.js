@@ -110,7 +110,9 @@ export default {
         engine: "OPEN-SCOPE",
         provider: "DuckDuckGo",
         query,
-        count: results.length,
+        html_length: html.length,
+html_preview: html.slice(0, 1200),
+count: results.length,
         results
       }), { headers });
 
