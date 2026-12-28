@@ -44,7 +44,18 @@ export default {
     }
 
     try {
-      const searchURL =
+      const searchURL = "https://html.duckduckgo.com/html/";
+
+const response = await fetch(searchURL, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/x-www-form-urlencoded",
+    "User-Agent": "Mozilla/5.0",
+    "Referer": "https://html.duckduckgo.com/",
+    "Sec-Fetch-Mode": "navigate"
+  },
+  body: new URLSearchParams({ q: query }).toString()
+});
         "https://html.duckduckgo.com/html/?q=" +
         encodeURIComponent(query);
 
