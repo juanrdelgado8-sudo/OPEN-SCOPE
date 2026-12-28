@@ -7,7 +7,7 @@
 -- This migration creates the database structure only.
 -- It does not activate authentication, payments, or data collection.
 
-PRAGMA foreign_keys = ON;
+
 
 -- 1. User accounts
 CREATE TABLE IF NOT EXISTS accounts (
