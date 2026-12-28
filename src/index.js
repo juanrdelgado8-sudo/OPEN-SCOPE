@@ -1,136 +1,121 @@
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type"
-};
-
-function cleanHTML(value) {
+function decodeHTML(value) {
   return value
-    .replace(/<[^>]*>/g, "")
     .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+    .replace(/&#39;|&#x27;/g, "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&nbsp;/g, " ")
+    .replace(/<[^>]*>/g, "")
     .trim();
-}
-
-function extractResults(html) {
-  const results = [];
-  const blocks = html.match(
-    /<div class="result[^"]*"[\s\S]*?<\/div>\s*<\/div>/gi
-  ) || [];
-
-  for (const block of blocks) {
-    const link = block.match(
-      /<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i
-    );
-
-    const snippet = block.match(
-      /class="result__snippet"[^>]*>([\s\S]*?)<\/(?:a|div)>/i
-    );
-
-    if (!link) continue;
-
-    let url = link[1];
-
-    try {
-      const parsed = new URL(url, "https://duckduckgo.com");
-      const redirected = parsed.searchParams.get("uddg");
-      if (redirected) url = redirected;
-    } catch {
-      continue;
-    }
-
-    if (!url.startsWith("https://") &&
-        !url.startsWith("http://")) continue;
-
-    results.push({
-      title: cleanHTML(link[2]),
-      url,
-      snippet: snippet ? cleanHTML(snippet[1]) : ""
-    });
-
-    if (results.length >= 20) break;
-  }
-
-  return results;
 }
 
 export default {
   async fetch(request) {
+    const url = new URL(request.url);
+
     const headers = {
-      ...corsHeaders,
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store"
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type"
     };
 
     if (request.method === "OPTIONS") {
       return new Response(null, { headers });
     }
 
-    if (request.method !== "GET") {
-      return Response.json(
-        { error: "Method not allowed" },
-        { status: 405, headers }
-      );
-    }
-
-    const url = new URL(request.url);
-
     if (url.pathname !== "/search") {
-      return Response.json({
-        name: "OPEN-SCOPE",
+      return new Response(JSON.stringify({
+        engine: "OPEN-SCOPE",
         status: "online",
-        version: "0.1.0",
-        message: "Privacy-first search backend"
-      }, { headers });
+        provider: "DuckDuckGo",
+        search_endpoint: "/search?q=your-search"
+      }), { headers });
     }
 
-    const query = (url.searchParams.get("q") || "").trim();
+    const query = url.searchParams.get("q");
 
-    if (!query || query.length > 300) {
-      return Response.json(
-        { error: "Enter a search query of 1 to 300 characters." },
-        { status: 400, headers }
-      );
+    if (!query || !query.trim()) {
+      return new Response(JSON.stringify({
+        error: "Please enter a search query."
+      }), { status: 400, headers });
     }
 
     try {
-      const upstream = await fetch(
+      const searchURL =
         "https://html.duckduckgo.com/html/?q=" +
-        encodeURIComponent(query),
-        {
-          headers: {
-            "User-Agent": "Mozilla/5.0 OPEN-SCOPE Search/0.1",
-            "Accept": "text/html"
-          }
-        }
-      );
+        encodeURIComponent(query);
 
-      if (!upstream.ok) {
-        throw new Error("Search provider returned HTTP " + upstream.status);
+      const response = await fetch(searchURL, {
+        headers: {
+          "User-Agent": "Mozilla/5.0"
+        }
+      });
+
+      if (!response.ok) {
+        return new Response(JSON.stringify({
+          engine: "OPEN-SCOPE",
+          error: "Search provider returned an error.",
+          provider_status: response.status
+        }), { status: 502, headers });
       }
 
-      const html = await upstream.text();
-      const results = extractResults(html);
+      const html = await response.text();
 
-      return Response.json({
+      const links = [
+        ...html.matchAll(
+          /<a[^>]*class="[^"]*result__a[^"]*"[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi
+        )
+      ];
+
+      const snippets = [
+        ...html.matchAll(
+          /<a[^>]*class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>|<td[^>]*class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/td>/gi
+        )
+      ];
+
+      const results = links.slice(0, 10).map((match, index) => {
+        let resultURL = decodeHTML(match[1]);
+
+        try {
+          const parsed = new URL(resultURL, "https://duckduckgo.com");
+
+          if (parsed.searchParams.has("uddg")) {
+            resultURL = parsed.searchParams.get("uddg");
+          } else {
+            resultURL = parsed.href;
+          }
+        } catch (error) {
+          resultURL = "";
+        }
+
+        return {
+          title: decodeHTML(match[2]),
+          url: resultURL,
+          description: snippets[index]
+            ? decodeHTML(snippets[index][1] || snippets[index][2] || "")
+            : ""
+        };
+      }).filter(item => item.title && item.url);
+
+      return new Response(JSON.stringify({
         engine: "OPEN-SCOPE",
         provider: "DuckDuckGo",
-        query,
+        query: query,
         count: results.length,
-        results
-      }, { headers });
+        results: results
+      }), { headers });
 
     } catch (error) {
-      return Response.json({
-        error: "Search provider temporarily unavailable.",
-        detail: error.message
-      }, { status: 502, headers });
+      return new Response(JSON.stringify({
+        engine: "OPEN-SCOPE",
+        error: "Search request failed.",
+        details: error.message
+      }), { status: 500, headers });
     }
   }
 };
+
 
