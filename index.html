@@ -2,312 +2,530 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#080d18">
-<title>OPEN-SCOPE | Search Beyond Boundaries</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07111f">
 
-<style>
-*{box-sizing:border-box}
+  <title>OPEN-SCOPE — Search Freely. Explore Openly.</title>
 
-body{
-margin:0;
-min-height:100vh;
-background:#080d18;
-color:#e8edf7;
-font-family:Arial,Helvetica,sans-serif;
-}
+  <meta name="description" content="OPEN-SCOPE is an independent search experience built around privacy, transparency, and open exploration.">
 
-header{
-padding:22px 20px;
-text-align:center;
-}
+  <style>
+    :root {
+      --background: #07111f;
+      --surface: #0d1b2c;
+      --surface-light: #13263a;
+      --cyan: #48d9ed;
+      --cyan-soft: #a0f0fa;
+      --text: #edf6fc;
+      --muted: #9aafc1;
+      --border: rgba(126, 190, 215, 0.2);
+    }
 
-.logo{
-font-size:clamp(32px,7vw,54px);
-font-weight:800;
-letter-spacing:5px;
-color:#74dcff;
-text-shadow:0 0 22px #1689b8;
-}
+    * {
+      box-sizing: border-box;
+    }
 
-.tagline{
-color:#a9b8cc;
-margin-top:8px;
-letter-spacing:2px;
-font-size:13px;
-}
+    html {
+      scroll-behavior: smooth;
+    }
 
-main{
-width:100%;
-max-width:1050px;
-margin:auto;
-padding:10px 20px 60px;
-}
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% 10%, #142c43 0%, transparent 48%),
+        var(--background);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.6;
+    }
 
-.artwork{
-width:100%;
-max-height:490px;
-object-fit:contain;
-display:block;
-margin:0 auto 25px;
-border-radius:14px;
-}
+    a {
+      color: inherit;
+    }
 
-.search-area{
-max-width:760px;
-margin:0 auto;
-}
+    .container {
+      width: min(1100px, 92%);
+      margin: 0 auto;
+    }
 
-.searchbox{
-display:flex;
-background:#121e30;
-border:1px solid #41617d;
-border-radius:12px;
-padding:7px;
-box-shadow:0 0 25px #087da322;
-}
+    header {
+      padding: 28px 0 12px;
+      text-align: center;
+    }
 
-input{
-flex:1;
-min-width:0;
-background:transparent;
-border:0;
-outline:0;
-color:white;
-padding:15px;
-font-size:17px;
-}
+    .brand {
+      margin: 0;
+      color: var(--cyan);
+      font-size: clamp(2.5rem, 8vw, 5rem);
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      text-shadow: 0 0 28px rgba(72, 217, 237, 0.2);
+    }
 
-input::placeholder{color:#8498b1}
+    .tagline {
+      margin: 8px 0 0;
+      color: var(--cyan-soft);
+      font-size: clamp(0.85rem, 2vw, 1.15rem);
+      letter-spacing: 0.28em;
+      font-weight: 500;
+    }
 
-button{
-border:0;
-border-radius:8px;
-padding:14px 23px;
-background:#23b9e8;
-color:#06121c;
-font-weight:bold;
-cursor:pointer;
-}
+    .intro {
+      margin: 12px auto 0;
+      color: var(--muted);
+      max-width: 620px;
+      font-size: 0.95rem;
+    }
 
-button:disabled{
-opacity:.45;
-cursor:not-allowed;
-}
+    .artwork {
+      width: min(100%, 900px);
+      margin: 30px auto 20px;
+      overflow: hidden;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 65px rgba(0, 0, 0, 0.4);
+      background: #0b1726;
+    }
 
-.categories{
-display:flex;
-justify-content:center;
-flex-wrap:wrap;
-gap:10px;
-margin:22px 0;
-}
+    .artwork img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
 
-.categories button{
-background:#18283b;
-color:#c9eaff;
-border:1px solid #344c65;
-}
+    .search-section {
+      max-width: 790px;
+      margin: 32px auto 0;
+      text-align: center;
+    }
 
-.categories button.active{
-background:#23b9e8;
-color:#06121c;
-}
+    .search-section h2 {
+      font-size: 1.35rem;
+      font-weight: 500;
+      margin: 0 0 18px;
+    }
 
-#status{
-text-align:center;
-color:#77dfff;
-margin:20px 0;
-min-height:22px;
-}
+    .search-form {
+      display: flex;
+      gap: 10px;
+      padding: 8px;
+      background: var(--surface);
+      border: 1px solid rgba(72, 217, 237, 0.4);
+      border-radius: 50px;
+      box-shadow: 0 0 30px rgba(72, 217, 237, 0.08);
+    }
 
-.results{
-max-width:850px;
-margin:25px auto;
-}
+    .search-form input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: white;
+      padding: 13px 18px;
+      font-size: 1rem;
+    }
 
-.result{
-background:#111d2d;
-border:1px solid #263c54;
-border-radius:10px;
-padding:18px;
-margin-bottom:13px;
-text-align:left;
-}
+    .search-form input::placeholder {
+      color: #8ba2b5;
+    }
 
-.result a{
-color:#75d9ff;
-font-size:18px;
-font-weight:bold;
-text-decoration:none;
-}
+    .search-form button {
+      border: none;
+      border-radius: 40px;
+      padding: 12px 27px;
+      background: var(--cyan);
+      color: #061421;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
 
-.result a:hover{text-decoration:underline}
+    .search-form button:hover {
+      background: white;
+    }
 
-.result p{
-color:#b5c1d1;
-line-height:1.6;
-font-size:14px;
-}
+    .search-form button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
 
-.result-url{
-color:#75b99a;
-font-size:12px;
-margin-top:8px;
-overflow-wrap:anywhere;
-}
+    .search-note {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 12px;
+    }
 
-.footer{
-text-align:center;
-color:#8292aa;
-font-size:12px;
-line-height:1.8;
-margin-top:50px;
-}
+    .navigation {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 32px auto;
+    }
 
-@media(max-width:520px){
-.searchbox{flex-direction:column}
-.searchbox button{width:100%}
-.logo{letter-spacing:3px}
-}
-</style>
+    .nav-item {
+      padding: 10px 19px;
+      border: 1px solid var(--border);
+      border-radius: 30px;
+      color: var(--text);
+      background: rgba(13, 27, 44, 0.8);
+      font-size: 0.9rem;
+    }
+
+    .nav-item.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .nav-item.coming {
+      color: #8296a7;
+    }
+
+    .coming-label {
+      display: block;
+      font-size: 0.62rem;
+      letter-spacing: 0.08em;
+      color: #71889c;
+      text-align: center;
+    }
+
+    #status {
+      min-height: 28px;
+      margin: 18px auto;
+      color: var(--cyan-soft);
+      text-align: center;
+    }
+
+    #results {
+      max-width: 850px;
+      margin: 25px auto 55px;
+    }
+
+    .result {
+      padding: 20px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+
+    .result h3 {
+      margin: 0 0 7px;
+      color: var(--cyan);
+      font-size: 1.12rem;
+      overflow-wrap: anywhere;
+    }
+
+    .result h3 a {
+      text-decoration: none;
+    }
+
+    .result h3 a:hover {
+      text-decoration: underline;
+    }
+
+    .result-url {
+      color: #8ab7a8;
+      font-size: 0.78rem;
+      overflow-wrap: anywhere;
+      margin-bottom: 8px;
+    }
+
+    .result p {
+      margin: 0;
+      color: #c0cfdb;
+      font-size: 0.92rem;
+    }
+
+    .result-source {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    .about {
+      max-width: 790px;
+      margin: 55px auto;
+      padding: 28px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: linear-gradient(145deg, #10243a, #0a1727);
+    }
+
+    .about h2 {
+      color: var(--cyan);
+      font-size: 1.35rem;
+      margin-top: 0;
+    }
+
+    .about p {
+      color: #c0cfdb;
+      font-size: 0.94rem;
+    }
+
+    .motto {
+      text-align: center;
+      margin: 35px auto;
+      color: var(--cyan-soft);
+      font-size: clamp(1.1rem, 3vw, 1.5rem);
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 25px 15px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    footer p {
+      margin: 5px 0;
+    }
+
+    @media (max-width: 600px) {
+      header {
+        padding-top: 22px;
+      }
+
+      .tagline {
+        letter-spacing: 0.15em;
+      }
+
+      .search-form {
+        border-radius: 18px;
+      }
+
+      .search-form input {
+        padding: 12px 9px;
+        font-size: 0.9rem;
+      }
+
+      .search-form button {
+        padding: 11px 17px;
+      }
+
+      .about {
+        padding: 21px;
+      }
+    }
+  </style>
 </head>
 
 <body>
 
-<header>
-<div class="logo">OPEN-SCOPE</div>
-<div class="tagline">SEARCH FREELY. EXPLORE OPENLY.</div>
-</header>
+  <header class="container">
+    <h1 class="brand">OPEN-SCOPE</h1>
+    <p class="tagline">SEARCH FREELY. EXPLORE OPENLY.</p>
+    <p class="intro">
+      An open window to information, discovery, and the wider universe of knowledge.
+    </p>
+  </header>
 
-<main>
+  <main class="container">
 
-<img
-class="artwork"
-src="a_polished_cinematic_high_detail_web_search_home.png"
-alt="OPEN-SCOPE telescope observatory artwork"
->
+    <div class="artwork">
+      <img
+        src="a_polished_cinematic_high_detail_web_search_home.png"
+        alt="OPEN-SCOPE cinematic observatory and telescope artwork"
+      >
+    </div>
 
-<section class="search-area">
+    <section class="search-section">
+      <h2>Explore the world of information</h2>
 
-<form class="searchbox" id="searchForm">
-<input
-id="query"
-type="search"
-placeholder="Explore the universe of information..."
-autocomplete="off"
-required
->
-<button id="searchButton" type="submit">SEARCH</button>
-</form>
+      <form class="search-form" id="searchForm">
+        <input
+          type="search"
+          id="searchInput"
+          placeholder="What would you like to discover?"
+          aria-label="Search the web"
+          required
+        >
+        <button type="submit" id="searchButton">Search</button>
+      </form>
 
-<div class="categories">
-<button class="active" type="button">Web</button>
-<button type="button" disabled>News</button>
-<button type="button" disabled>Images</button>
-<button type="button" disabled>Videos</button>
-<button type="button" disabled>Research</button>
-<button type="button" disabled>Legal</button>
-</div>
+      <p class="search-note">
+        Search the web without creating a personal search profile.
+      </p>
+    </section>
 
-</section>
+    <nav class="navigation" aria-label="Search categories">
+      <span class="nav-item active">Web Search</span>
 
-<div id="status"></div>
-<section class="results" id="results"></section>
+      <span class="nav-item coming">
+        News
+        <span class="coming-label">COMING SOON</span>
+      </span>
 
-<div class="footer">
-OPEN-SCOPE — INDEPENDENT SEARCH PROJECT<br>
-No account required. This page does not store your search history.<br>
-Search queries are sent to the configured search provider.
-</div>
+      <span class="nav-item coming">
+        Images
+        <span class="coming-label">COMING SOON</span>
+      </span>
 
-</main>
+      <span class="nav-item coming">
+        Videos
+        <span class="coming-label">COMING SOON</span>
+      </span>
 
-<script>
-const API =
-"https://open-scope-search.juanrdelgado8.workers.dev/search";
+      <span class="nav-item coming">
+        Research
+        <span class="coming-label">COMING SOON</span>
+      </span>
 
-const form = document.getElementById("searchForm");
-const input = document.getElementById("query");
-const status = document.getElementById("status");
-const results = document.getElementById("results");
-const searchButton = document.getElementById("searchButton");
+      <span class="nav-item coming">
+        Legal
+        <span class="coming-label">COMING SOON</span>
+      </span>
+    </nav>
 
-form.addEventListener("submit", async function(event){
-event.preventDefault();
+    <div id="status" role="status" aria-live="polite"></div>
+    <section id="results" aria-label="Search results"></section>
 
-const query = input.value.trim();
-if(!query)return;
+    <section class="about">
+      <h2>A different approach to search</h2>
 
-status.textContent = "Searching OPEN-SCOPE...";
-results.innerHTML = "";
-searchButton.disabled = true;
+      <p>
+        OPEN-SCOPE is being developed around a simple principle:
+        information should be accessible without turning people into products.
+      </p>
 
-try{
-const response = await fetch(
-API + "?q=" + encodeURIComponent(query)
-);
+      <p>
+        Our goal is to prioritize contextual advertising rather than
+        behavioral profiling, clearly identify sponsored listings,
+        and minimize unnecessary collection and retention of personal data.
+      </p>
 
-const data = await response.json();
+      <p>
+        Search requests are processed through our search service and
+        third-party search providers. Those providers may receive the
+        queries needed to return results. We aim to be transparent
+        about how the service works and how it is supported.
+      </p>
+    </section>
 
-if(!response.ok){
-throw new Error(data.error || "Search request failed.");
-}
+    <p class="motto">
+      You are not the product. Our service is.
+    </p>
 
-if(!data.results || data.results.length === 0){
-status.textContent = "No results were found.";
-return;
-}
+  </main>
 
-status.textContent =
-data.count + " results · Provider: " + data.provider;
+  <footer>
+    <p><strong>OPEN-SCOPE</strong></p>
+    <p>Search freely. Explore openly.</p>
+    <p>Built around privacy, transparency, and discovery.</p>
+    <p>© 2026 OPEN-SCOPE. All rights reserved.</p>
+  </footer>
 
-data.results.forEach(item=>{
-try{
-const url = new URL(item.url);
+  <script>
+    const SEARCH_ENDPOINT =
+      "https://open-scope-search.juanrdelgado8.workers.dev/search";
 
-if(url.protocol !== "https:" &&
-url.protocol !== "http:")return;
+    const searchForm = document.getElementById("searchForm");
+    const searchInput = document.getElementById("searchInput");
+    const searchButton = document.getElementById("searchButton");
+    const statusBox = document.getElementById("status");
+    const resultsBox = document.getElementById("results");
 
-const card = document.createElement("article");
-card.className = "result";
+    searchForm.addEventListener("submit", async function(event) {
+      event.preventDefault();
 
-const link = document.createElement("a");
-link.href = url.href;
-link.target = "_blank";
-link.rel = "noopener noreferrer";
-link.textContent = item.title || "Open result";
+      const query = searchInput.value.trim();
 
-const description = document.createElement("p");
-description.textContent =
-item.description || "No description available.";
+      if (!query) {
+        statusBox.textContent = "Please enter something to search for.";
+        return;
+      }
 
-const address = document.createElement("div");
-address.className = "result-url";
-address.textContent = url.hostname;
+      resultsBox.replaceChildren();
+      statusBox.textContent = "Searching the web...";
+      searchButton.disabled = true;
+      searchButton.textContent = "Searching...";
 
-card.appendChild(link);
-card.appendChild(description);
-card.appendChild(address);
+      try {
+        const response = await fetch(
+          SEARCH_ENDPOINT + "?q=" + encodeURIComponent(query)
+        );
 
-results.appendChild(card);
+        if (!response.ok) {
+          throw new Error("Search service returned an error.");
+        }
 
-}catch(error){
-// Ignore invalid result URLs.
-}
-});
+        const data = await response.json();
 
-}catch(error){
-status.textContent =
-"Search error: " + error.message;
-}finally{
-searchButton.disabled = false;
-}
-});
-</script>
+        if (!Array.isArray(data.results) || data.results.length === 0) {
+          statusBox.textContent = "No results were found. Try another search.";
+          return;
+        }
+
+        const provider = data.provider || data.engine || "Web search";
+
+        statusBox.textContent =
+          data.count + " results found · Provider: " + provider;
+
+        data.results.forEach(function(item) {
+          const article = document.createElement("article");
+          article.className = "result";
+
+          const heading = document.createElement("h3");
+          const link = document.createElement("a");
+
+          const url = item.url || "#";
+          link.textContent = item.title || "Untitled result";
+
+          try {
+            const parsedUrl = new URL(url);
+
+            if (parsedUrl.protocol === "http:" ||
+                parsedUrl.protocol === "https:") {
+              link.href = parsedUrl.href;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+            } else {
+              link.removeAttribute("href");
+            }
+          } catch {
+            link.removeAttribute("href");
+          }
+
+          heading.appendChild(link);
+
+          const address = document.createElement("div");
+          address.className = "result-url";
+          address.textContent = url;
+
+          const description = document.createElement("p");
+          description.textContent =
+            item.description || item.snippet || "No description available.";
+
+          const source = document.createElement("div");
+          source.className = "result-source";
+          source.textContent = "Web search result";
+
+          article.appendChild(heading);
+          article.appendChild(address);
+          article.appendChild(description);
+          article.appendChild(source);
+
+          resultsBox.appendChild(article);
+        });
+
+      } catch (error) {
+        statusBox.textContent =
+          "We couldn't complete your search. Please try again shortly.";
+      } finally {
+        searchButton.disabled = false;
+        searchButton.textContent = "Search";
+      }
+    });
+  </script>
 
 </body>
 </html>
+
 
 
