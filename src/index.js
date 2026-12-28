@@ -44,26 +44,18 @@ export default {
     }
 
     try {
-      const searchURL = "https://html.duckduckgo.com/html/";
-
-const response = await fetch(searchURL, {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/x-www-form-urlencoded",
-    "User-Agent": "Mozilla/5.0",
-    "Referer": "https://html.duckduckgo.com/",
-    "Sec-Fetch-Mode": "navigate"
-  },
-  body: new URLSearchParams({ q: query }).toString()
-});
-        "https://html.duckduckgo.com/html/?q=" +
-        encodeURIComponent(query);
-
-      const response = await fetch(searchURL, {
-        headers: {
-          "User-Agent": "Mozilla/5.0"
+      const response = await fetch(
+        "https://html.duckduckgo.com/html/",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "User-Agent": "Mozilla/5.0",
+            "Referer": "https://html.duckduckgo.com/"
+          },
+          body: new URLSearchParams({ q: query }).toString()
         }
-      });
+      );
 
       if (!response.ok) {
         return new Response(JSON.stringify({
@@ -83,7 +75,7 @@ const response = await fetch(searchURL, {
 
       const snippets = [
         ...html.matchAll(
-          /<a[^>]*class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>|<td[^>]*class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/td>/gi
+          /<(?:a|td)[^>]*class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/(?:a|td)>/gi
         )
       ];
 
@@ -91,7 +83,10 @@ const response = await fetch(searchURL, {
         let resultURL = decodeHTML(match[1]);
 
         try {
-          const parsed = new URL(resultURL, "https://duckduckgo.com");
+          const parsed = new URL(
+            resultURL,
+            "https://duckduckgo.com"
+          );
 
           if (parsed.searchParams.has("uddg")) {
             resultURL = parsed.searchParams.get("uddg");
@@ -106,7 +101,7 @@ const response = await fetch(searchURL, {
           title: decodeHTML(match[2]),
           url: resultURL,
           description: snippets[index]
-            ? decodeHTML(snippets[index][1] || snippets[index][2] || "")
+            ? decodeHTML(snippets[index][1])
             : ""
         };
       }).filter(item => item.title && item.url);
@@ -114,9 +109,9 @@ const response = await fetch(searchURL, {
       return new Response(JSON.stringify({
         engine: "OPEN-SCOPE",
         provider: "DuckDuckGo",
-        query: query,
+        query,
         count: results.length,
-        results: results
+        results
       }), { headers });
 
     } catch (error) {
@@ -128,5 +123,6 @@ const response = await fetch(searchURL, {
     }
   }
 };
+
 
 
