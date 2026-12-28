@@ -1,1 +1,149 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d18">
+<title>OPEN-SCOPE | Anonymous Search</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+min-height:100vh;
+background:#080d18;
+color:#e8edf7;
+font-family:Arial,sans-serif;
+display:flex;
+justify-content:center;
+align-items:center;
+padding:20px;
+}
+.container{width:100%;max-width:760px;text-align:center}
+.logo{
+font-size:48px;
+font-weight:800;
+letter-spacing:5px;
+color:#64d9ff;
+margin-bottom:8px;
+}
+.tagline{color:#9baac0;margin-bottom:38px}
+.searchbox{
+display:flex;
+background:#151f30;
+border:1px solid #34465e;
+border-radius:12px;
+padding:7px;
+}
+input{
+flex:1;
+min-width:0;
+background:transparent;
+border:0;
+outline:0;
+color:white;
+padding:14px;
+font-size:16px;
+}
+button{
+background:#16a8d5;
+color:#06121c;
+border:0;
+border-radius:8px;
+padding:13px 20px;
+font-weight:bold;
+cursor:pointer;
+}
+.categories{
+display:flex;
+justify-content:center;
+flex-wrap:wrap;
+gap:10px;
+margin-top:24px;
+}
+.categories button{
+background:#18283b;
+color:#c9eaff;
+border:1px solid #34465e;
+}
+.categories button.active{
+background:#16a8d5;
+color:#06121c;
+}
+.notice{
+margin-top:45px;
+color:#8292aa;
+font-size:13px;
+line-height:1.7;
+}
+#status{margin-top:18px;color:#64d9ff;font-size:14px}
+@media(max-width:480px){
+.logo{font-size:34px;letter-spacing:3px}
+.searchbox{flex-wrap:wrap}
+.searchbox button{width:100%}
+}
+</style>
+</head>
+<body>
+<main class="container">
+<div class="logo">OPEN-SCOPE</div>
+<div class="tagline">Search freely. Explore openly.</div>
+
+<form class="searchbox" id="searchForm">
+<input id="query" type="search"
+placeholder="What are you looking for?"
+autocomplete="off" required>
+<button type="submit">SEARCH</button>
+</form>
+
+<div class="categories">
+<button type="button" class="active" data-type="web">Web</button>
+<button type="button" data-type="news">News</button>
+<button type="button" data-type="images">Images</button>
+<button type="button" data-type="videos">Videos</button>
+<button type="button" data-type="scholar">Research</button>
+<button type="button" data-type="legal">Legal</button>
+</div>
+
+<div id="status"></div>
+
+<div class="notice">
+Privacy-first search interface.<br>
+No account required. No search history stored by this page.<br>
+OPEN-SCOPE — Independent search project.
+</div>
+</main>
+
+<script>
+let category="web";
+
+document.querySelectorAll("[data-type]").forEach(button=>{
+button.addEventListener("click",()=>{
+category=button.dataset.type;
+document.querySelectorAll("[data-type]").forEach(b=>{
+b.classList.remove("active");
+});
+button.classList.add("active");
+});
+});
+
+document.getElementById("searchForm").addEventListener("submit",e=>{
+e.preventDefault();
+const query=document.getElementById("query").value.trim();
+if(!query)return;
+
+const engines={
+web:"https://www.google.com/search?q=",
+news:"https://www.google.com/search?tbm=nws&q=",
+images:"https://www.google.com/search?tbm=isch&q=",
+videos:"https://www.google.com/search?tbm=vid&q=",
+scholar:"https://scholar.google.com/scholar?q=",
+legal:"https://www.courtlistener.com/?q="
+};
+
+window.location.href=engines[category]+encodeURIComponent(query);
+});
+</script>
+</body>
+</html>
+
