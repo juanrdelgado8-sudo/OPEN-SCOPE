@@ -1,0 +1,30 @@
+
+name: Deploy OPEN-SCOPE Pages Website
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "a_polished_cinematic_high_detail_web_search_home.png"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout OPEN-SCOPE
+        uses: actions/checkout@v4
+
+      - name: Deploy website to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy . --project-name=damp-moon
