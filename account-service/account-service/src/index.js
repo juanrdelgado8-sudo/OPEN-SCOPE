@@ -1,4 +1,3 @@
-
 const ALLOWED_ORIGIN =
   "https://damp-moon-e60a.juanrdelgado8.workers.dev";
 
@@ -9,6 +8,7 @@ const MAX_CODE_REQUESTS_PER_HOUR = 3;
 const MAX_CODE_ATTEMPTS = 5;
 const MAX_HISTORY_ITEMS = 100;
 const MAX_DOWNLOAD_ITEMS = 100;
+const MAX_SAVED_SEARCHES = 100;
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -700,17 +700,133 @@ async function clearHistory(session, env) {
       DELETE FROM search_history WHERE account_id = ?
     `).bind(session.account_id).run();
 
-    await env.DB.prepare(`
-      DELETE FROM saved_searches WHERE account_id = ?
-    `).bind(session.account_id).run();
-
     return json({
       cleared: true,
-      message: "Your OPEN-SCOPE search history and saved searches were cleared."
+      message: "Your OPEN-SCOPE search history was cleared. Saved searches were kept."
     });
 
   } catch {
     return json({ error: "Search history could not be cleared." }, 500);
+  }
+}
+
+async function getSavedSearches(session, env) {
+  try {
+    const result = await env.DB.prepare(`
+      SELECT id, title, query_text, category, created_at, updated_at
+      FROM saved_searches
+      WHERE account_id = ?
+      ORDER BY updated_at DESC
+      LIMIT ?
+    `).bind(session.account_id, MAX_SAVED_SEARCHES).all();
+
+    return json({
+      saved_searches: result.results || []
+    });
+
+  } catch {
+    return json({ error: "Saved searches could not be loaded." }, 500);
+  }
+}
+
+async function createSavedSearch(request, session, env) {
+  let body;
+
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "Invalid saved-search request." }, 400);
+  }
+
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return json({ error: "Invalid saved-search request." }, 400);
+  }
+
+  const query = typeof body.query === "string"
+    ? body.query.trim()
+    : "";
+
+  const title = typeof body.title === "string"
+    ? body.title.trim().slice(0, 120)
+    : "";
+
+  const category = validCategory(body.category)
+    ? body.category
+    : "web";
+
+  if (!query || query.length > 500) {
+    return json({ error: "Search text must be between 1 and 500 characters." }, 400);
+  }
+
+  try {
+    const count = await env.DB.prepare(`
+      SELECT COUNT(*) AS total
+      FROM saved_searches
+      WHERE account_id = ?
+    `).bind(session.account_id).first();
+
+    if (Number(count?.total || 0) >= MAX_SAVED_SEARCHES) {
+      return json({
+        error: "You have reached the 100 saved-search limit. Delete one before adding another."
+      }, 409);
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+    const id = crypto.randomUUID();
+    const savedTitle = title || query.slice(0, 120);
+
+    await env.DB.prepare(`
+      INSERT INTO saved_searches
+        (id, account_id, title, query_text, category, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).bind(
+      id,
+      session.account_id,
+      savedTitle,
+      query,
+      category,
+      now,
+      now
+    ).run();
+
+    return json({
+      saved: true,
+      saved_search: {
+        id,
+        title: savedTitle,
+        query_text: query,
+        category,
+        created_at: now,
+        updated_at: now
+      }
+    }, 201);
+
+  } catch {
+    return json({ error: "Saved search could not be created." }, 500);
+  }
+}
+
+async function deleteSavedSearch(request, session, env) {
+  const id = new URL(request.url).searchParams.get("id");
+
+  if (!id || id.length > 100) {
+    return json({ error: "A valid saved-search ID is required." }, 400);
+  }
+
+  try {
+    const result = await env.DB.prepare(`
+      DELETE FROM saved_searches
+      WHERE id = ? AND account_id = ?
+    `).bind(id, session.account_id).run();
+
+    if (!result.meta || result.meta.changes !== 1) {
+      return json({ error: "Saved search was not found." }, 404);
+    }
+
+    return json({ deleted: true });
+
+  } catch {
+    return json({ error: "Saved search could not be deleted." }, 500);
   }
 }
 
@@ -960,6 +1076,7 @@ async function health(env) {
       account_features: [
         "privacy_preferences",
         "private_search_history",
+        "saved_searches",
         "download_records",
         "personal_data_clearing"
       ]
@@ -1039,6 +1156,7 @@ export default {
       "/account/search",
       "/account/history",
       "/account/downloads",
+      "/account/saved-searches",
       "/account/data"
     ];
 
@@ -1100,6 +1218,21 @@ export default {
         return clearDownloads(session, env);
       }
 
+      if (url.pathname === "/account/saved-searches" &&
+          request.method === "GET") {
+        return getSavedSearches(session, env);
+      }
+
+      if (url.pathname === "/account/saved-searches" &&
+          request.method === "POST") {
+        return createSavedSearch(request, session, env);
+      }
+
+      if (url.pathname === "/account/saved-searches" &&
+          request.method === "DELETE") {
+        return deleteSavedSearch(request, session, env);
+      }
+
       if (url.pathname === "/account/data" &&
           request.method === "DELETE") {
         return clearPersonalData(session, env);
@@ -1111,4 +1244,3 @@ export default {
     return json({ error: "Not found." }, 404);
   }
 };
-
