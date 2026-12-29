@@ -1,0 +1,357 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07111f">
+  <meta name="description" content="Support OPEN-SCOPE: independent, privacy-respecting search and open access to information.">
+  <title>Support OPEN-SCOPE — Privacy Sponsorship</title>
+
+  <style>
+    :root {
+      --background: #07111f;
+      --surface: #0d1b2c;
+      --surface-light: #13263a;
+      --cyan: #48d9ed;
+      --cyan-soft: #a0f0fa;
+      --text: #edf6fc;
+      --muted: #9aafc1;
+      --border: rgba(126, 190, 215, 0.2);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% 0%, #142c43 0%, transparent 48%),
+        var(--background);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.7;
+    }
+
+    a { color: var(--cyan-soft); }
+
+    .container {
+      width: min(1000px, 92%);
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      padding: 38px 0 20px;
+    }
+
+    .brand {
+      margin: 0;
+      color: var(--cyan);
+      font-size: clamp(2.3rem, 8vw, 4.5rem);
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      text-shadow: 0 0 28px rgba(72, 217, 237, 0.2);
+    }
+
+    .tagline {
+      color: var(--cyan-soft);
+      letter-spacing: 0.2em;
+      font-size: 0.95rem;
+      margin: 8px 0;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 35px 20px;
+      margin: 25px auto;
+      background: linear-gradient(145deg, #10243a, #0a1727);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    .hero h2 {
+      color: var(--cyan);
+      font-size: clamp(1.7rem, 5vw, 2.5rem);
+      line-height: 1.25;
+      margin: 0 0 15px;
+    }
+
+    .hero p {
+      max-width: 720px;
+      margin: 12px auto;
+      color: var(--muted);
+    }
+
+    .section {
+      margin: 30px auto;
+      padding: 27px;
+      background: rgba(13, 27, 44, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .section h2 {
+      color: var(--cyan);
+      margin: 0 0 14px;
+      font-size: 1.4rem;
+    }
+
+    .section h3 {
+      color: var(--cyan-soft);
+      margin-bottom: 7px;
+    }
+
+    .section p { color: #c0cfdb; }
+
+    .levels {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .level {
+      padding: 20px;
+      background: var(--surface-light);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .level h3 {
+      margin: 0 0 7px;
+      color: var(--cyan);
+    }
+
+    .price {
+      color: white;
+      font-size: 1.7rem;
+      font-weight: 700;
+      margin: 8px 0;
+    }
+
+    .level p {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 0;
+    }
+
+    .principles {
+      list-style: none;
+      padding: 0;
+    }
+
+    .principles li {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      color: #c0cfdb;
+    }
+
+    .principles li:last-child { border-bottom: none; }
+
+    .principles strong { color: var(--cyan-soft); }
+
+    .notice {
+      padding: 16px;
+      background: rgba(72, 217, 237, 0.06);
+      border-left: 3px solid var(--cyan);
+      border-radius: 5px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .home-link {
+      display: inline-block;
+      margin-top: 15px;
+      padding: 11px 22px;
+      border: 1px solid var(--cyan);
+      border-radius: 30px;
+      color: var(--cyan);
+      text-decoration: none;
+    }
+
+    .home-link:hover {
+      background: var(--cyan);
+      color: #061421;
+    }
+
+    .motto {
+      text-align: center;
+      color: var(--cyan-soft);
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 40px auto;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 25px 15px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    footer p { margin: 5px 0; }
+
+    @media (max-width: 600px) {
+      header { padding-top: 25px; }
+      .tagline { letter-spacing: 0.12em; }
+      .section { padding: 20px; }
+      .hero { padding: 28px 17px; }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="container">
+    <h1 class="brand">OPEN-SCOPE</h1>
+    <p class="tagline">SEARCH FREELY. EXPLORE OPENLY.</p>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h2>Help Keep the Internet Open</h2>
+      <p>
+        Support independent search, individual privacy, and open access
+        to information.
+      </p>
+      <p>
+        OPEN-SCOPE is being developed around a simple belief:
+        people should be able to explore the internet without becoming
+        the product.
+      </p>
+      <a class="home-link" href="/">Return to OPEN-SCOPE Search</a>
+    </section>
+
+    <section class="section">
+      <h2>Why Sponsorship Matters</h2>
+      <p>
+        Independent search infrastructure requires ongoing resources.
+        Search-provider requests, hosting, security, maintenance, and
+        development all have real operating costs.
+      </p>
+      <p>
+        Sponsorship helps us work toward keeping basic search access
+        available without charging users or relying on behavioral
+        advertising.
+      </p>
+    </section>
+
+    <section class="section">
+      <h2>Our Sponsorship Program</h2>
+      <p>
+        We welcome individuals, businesses, technology organizations,
+        and mission-aligned supporters who believe in a more open
+        and privacy-respecting internet.
+      </p>
+
+      <div class="levels">
+        <div class="level">
+          <h3>Community Supporter</h3>
+          <div class="price">$25</div>
+          <p>Proposed monthly contribution.</p>
+        </div>
+
+        <div class="level">
+          <h3>Privacy Supporter</h3>
+          <div class="price">$100</div>
+          <p>Proposed monthly contribution.</p>
+        </div>
+
+        <div class="level">
+          <h3>Technology Sponsor</h3>
+          <div class="price">$250</div>
+          <p>Proposed monthly contribution.</p>
+        </div>
+
+        <div class="level">
+          <h3>Principal Sponsor</h3>
+          <div class="price">$500</div>
+          <p>Proposed monthly contribution.</p>
+        </div>
+
+        <div class="level">
+          <h3>Founding Sponsor</h3>
+          <div class="price">$1,000+</div>
+          <p>Proposed monthly contribution.</p>
+        </div>
+      </div>
+
+      <p class="notice">
+        These are proposed sponsorship levels, not active payment
+        subscriptions. Sponsorship payments will not be accepted
+        through this page until an approved payment process is established.
+      </p>
+    </section>
+
+    <section class="section">
+      <h2>What Sponsors Help Fund</h2>
+      <ul class="principles">
+        <li><strong>Search infrastructure:</strong> Search-provider API requests and result delivery.</li>
+        <li><strong>Reliable hosting:</strong> The infrastructure that keeps OPEN-SCOPE available.</li>
+        <li><strong>Security:</strong> Protection and maintenance of the service.</li>
+        <li><strong>Development:</strong> Improvements, accessibility, and new search capabilities.</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>Our Independence and Privacy Commitments</h2>
+      <ul class="principles">
+        <li><strong>No sale of search histories:</strong> We do not offer private user search histories for sale to sponsors.</li>
+        <li><strong>No sponsor-controlled rankings:</strong> Sponsorship does not purchase organic search placement.</li>
+        <li><strong>No behavioral profiling for sponsors:</strong> Sponsor recognition will not require tracking individual users.</li>
+        <li><strong>Clear identification:</strong> Paid sponsorships and advertising will be labeled.</li>
+        <li><strong>Provider transparency:</strong> Search requests are processed by third-party search providers, which receive the queries needed to return results.</li>
+        <li><strong>User choice:</strong> Optional account history and download-recording features remain under user control.</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>Recognition for Sponsors</h2>
+      <p>
+        Depending on the sponsorship arrangement, supporters may
+        receive a clearly identified listing on our sponsor page,
+        a small logo or text placement, and acknowledgment in
+        project updates.
+      </p>
+      <p>
+        Sponsor recognition will not imply that a company or
+        organization endorses OPEN-SCOPE unless that relationship
+        has been explicitly approved.
+      </p>
+    </section>
+
+    <section class="section">
+      <h2>Let's Support a More Open Internet</h2>
+      <p>
+        We welcome conversations with privacy-focused companies,
+        digital-rights organizations, technology providers,
+        foundations, and individuals who share our vision.
+      </p>
+      <p>
+        Sponsorship inquiries and partnership discussions will be
+        handled directly. Payment arrangements and sponsor agreements
+        will be established before contributions are accepted.
+      </p>
+      <p class="notice">
+        Sponsorship inquiries contact details will be published here
+        when the official OPEN-SCOPE contact channel is established.
+      </p>
+    </section>
+
+    <p class="motto">
+      You are not the product. Our service is.
+    </p>
+  </main>
+
+  <footer>
+    <p><strong>OPEN-SCOPE</strong></p>
+    <p>Search freely. Explore openly.</p>
+    <p>Built around privacy, transparency, and discovery.</p>
+    <p><a href="/">Return to the search homepage</a></p>
+    <p>© 2026 OPEN-SCOPE. All rights reserved.</p>
+  </footer>
+</body>
+</html>
