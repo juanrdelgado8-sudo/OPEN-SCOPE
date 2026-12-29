@@ -1,13 +1,13 @@
 
+
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#07111f">
-
   <title>OPEN-SCOPE — Search Freely. Explore Openly.</title>
-
   <meta name="description" content="OPEN-SCOPE is an independent search experience built around privacy, transparency, and open exploration.">
 
   <style>
@@ -23,7 +23,6 @@
     }
 
     * { box-sizing: border-box; }
-
     html { scroll-behavior: smooth; }
 
     body {
@@ -209,10 +208,113 @@
       border-radius: 30px;
       padding: 9px 16px;
       cursor: pointer;
+      font-size: 0.9rem;
     }
 
     .account-secondary:hover {
       border-color: var(--cyan);
+      background: rgba(72, 217, 237, 0.06);
+    }
+
+    .settings-menu {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin: 18px 0 12px;
+    }
+
+    .settings-panel {
+      margin-top: 18px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(7, 17, 31, 0.65);
+    }
+
+    .settings-panel h3 {
+      color: var(--cyan);
+      margin: 0 0 10px;
+      font-size: 1.12rem;
+    }
+
+    .settings-panel p {
+      margin: 8px 0 14px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .setting-row:last-of-type { border-bottom: none; }
+
+    .setting-row strong {
+      display: block;
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .setting-row small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 3px;
+    }
+
+    .setting-row input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--cyan);
+      flex: 0 0 auto;
+    }
+
+    .settings-list {
+      padding: 0;
+      margin: 12px 0;
+      list-style: none;
+    }
+
+    .settings-list li {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      overflow-wrap: anywhere;
+    }
+
+    .settings-list li:last-child { border-bottom: none; }
+
+    .settings-list strong {
+      display: block;
+      color: var(--cyan-soft);
+      font-size: 0.92rem;
+    }
+
+    .settings-list small {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .danger-button {
+      background: #4b2029;
+      color: #ffe8ec;
+      border: 1px solid #8b3c4b;
+      border-radius: 30px;
+      padding: 10px 16px;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+
+    .danger-button:hover { background: #682b38; }
+
+    .settings-message {
+      min-height: 22px;
+      color: var(--cyan-soft);
+      font-size: 0.85rem;
+      margin-top: 12px;
+      overflow-wrap: anywhere;
     }
 
     .hidden { display: none !important; }
@@ -339,9 +441,7 @@
 
     @media (max-width: 600px) {
       header { padding-top: 22px; }
-
       .tagline { letter-spacing: 0.15em; }
-
       .search-form { border-radius: 18px; }
 
       .search-form input {
@@ -350,16 +450,15 @@
       }
 
       .search-form button { padding: 11px 17px; }
-
       .about { padding: 21px; }
-
       .account-panel { padding: 19px; }
+      .settings-panel { padding: 15px; }
+      .setting-row { align-items: flex-start; }
     }
   </style>
 </head>
 
 <body>
-
   <header class="container">
     <h1 class="brand">OPEN-SCOPE</h1>
     <p class="tagline">SEARCH FREELY. EXPLORE OPENLY.</p>
@@ -369,7 +468,6 @@
   </header>
 
   <main class="container">
-
     <div class="artwork">
       <img
         src="a_polished_cinematic_high_detail_web_search_home.png"
@@ -426,9 +524,110 @@
         <h2>You're signed in</h2>
         <p id="signedInEmail"></p>
         <p>Your private OPEN-SCOPE account session is active.</p>
-        <button class="account-secondary" id="signOutButton" type="button">
-          Sign Out
-        </button>
+
+        <div class="settings-menu">
+          <button class="account-secondary" id="toggleSettingsButton" type="button">
+            Account Settings
+          </button>
+          <button class="account-secondary" id="signOutButton" type="button">
+            Sign Out
+          </button>
+        </div>
+
+        <div id="settingsArea" class="hidden">
+          <section class="settings-panel">
+            <h3>Account Settings</h3>
+            <p>Signed-in account: <strong id="settingsEmail"></strong></p>
+            <p>
+              Your account uses email verification. Your private account
+              information is associated with this verified email address.
+            </p>
+          </section>
+
+          <section class="settings-panel">
+            <h3>Privacy Controls</h3>
+            <p>
+              These optional features are off by default. Turning either
+              feature off also clears the corresponding OPEN-SCOPE records.
+            </p>
+
+            <label class="setting-row" for="historyPreference">
+              <span>
+                <strong>Save Search History</strong>
+                <small>Save searches to your private OPEN-SCOPE account.</small>
+              </span>
+              <input type="checkbox" id="historyPreference">
+            </label>
+
+            <label class="setting-row" for="downloadsPreference">
+              <span>
+                <strong>Record Downloads</strong>
+                <small>Keep a private directory of downloads recorded by OPEN-SCOPE.</small>
+              </span>
+              <input type="checkbox" id="downloadsPreference">
+            </label>
+
+            <div class="settings-message" id="privacyMessage" role="status"></div>
+          </section>
+
+          <section class="settings-panel">
+            <h3>Search History</h3>
+            <p>
+              Your private search history is available here only when
+              Save Search History is enabled.
+            </p>
+            <button class="account-secondary" id="loadHistoryButton" type="button">
+              Refresh Search History
+            </button>
+            <button class="danger-button" id="clearHistoryButton" type="button">
+              Clear Search History
+            </button>
+            <ul class="settings-list" id="historyList">
+              <li><small>Open this section and refresh to load your history.</small></li>
+            </ul>
+            <div class="settings-message" id="historyMessage" role="status"></div>
+          </section>
+
+          <section class="settings-panel">
+            <h3>Download Library / Directory</h3>
+            <p>
+              This private directory lists download records that have been
+              submitted to OPEN-SCOPE. It does not browse your phone's storage.
+            </p>
+            <button class="account-secondary" id="loadDownloadsButton" type="button">
+              Refresh Download Directory
+            </button>
+            <button class="danger-button" id="clearDownloadsButton" type="button">
+              Clear Download Records
+            </button>
+            <ul class="settings-list" id="downloadsList">
+              <li><small>No download records have been loaded.</small></li>
+            </ul>
+            <div class="settings-message" id="downloadsMessage" role="status"></div>
+            <p>
+              Browser downloads are saved to the device location selected
+              by your browser. Clearing this directory removes OPEN-SCOPE
+              records only; it does not delete files from your phone.
+              Download recording requires a download action that reports
+              its record to OPEN-SCOPE.
+            </p>
+          </section>
+
+          <section class="settings-panel">
+            <h3>Clear My History &amp; Personal Data</h3>
+            <p>
+              This clears your OPEN-SCOPE search history, saved searches,
+              and download records. It also turns off both optional tracking
+              settings. It does not delete files on your device, browser
+              history, payment-provider records, or information held by
+              unrelated third-party services.
+            </p>
+            <button class="danger-button" id="clearAllDataButton" type="button">
+              Clear My History &amp; Personal Data
+            </button>
+            <div class="settings-message" id="dataMessage" role="status"></div>
+          </section>
+        </div>
       </div>
 
       <div class="account-message" id="accountMessage" role="status" aria-live="polite"></div>
@@ -436,7 +635,6 @@
 
     <section class="search-section">
       <h2>Explore the world of information</h2>
-
       <form class="search-form" id="searchForm">
         <input
           type="search"
@@ -447,7 +645,6 @@
         >
         <button type="submit" id="searchButton">Search</button>
       </form>
-
       <p class="search-note">
         Search the web without creating a personal search profile.
       </p>
@@ -455,31 +652,11 @@
 
     <nav class="navigation" aria-label="Search categories">
       <span class="nav-item active">Web Search</span>
-
-      <span class="nav-item coming">
-        News
-        <span class="coming-label">COMING SOON</span>
-      </span>
-
-      <span class="nav-item coming">
-        Images
-        <span class="coming-label">COMING SOON</span>
-      </span>
-
-      <span class="nav-item coming">
-        Videos
-        <span class="coming-label">COMING SOON</span>
-      </span>
-
-      <span class="nav-item coming">
-        Research
-        <span class="coming-label">COMING SOON</span>
-      </span>
-
-      <span class="nav-item coming">
-        Legal
-        <span class="coming-label">COMING SOON</span>
-      </span>
+      <span class="nav-item coming">News<span class="coming-label">COMING SOON</span></span>
+      <span class="nav-item coming">Images<span class="coming-label">COMING SOON</span></span>
+      <span class="nav-item coming">Videos<span class="coming-label">COMING SOON</span></span>
+      <span class="nav-item coming">Research<span class="coming-label">COMING SOON</span></span>
+      <span class="nav-item coming">Legal<span class="coming-label">COMING SOON</span></span>
     </nav>
 
     <div id="status" role="status" aria-live="polite"></div>
@@ -487,18 +664,15 @@
 
     <section class="about">
       <h2>A different approach to search</h2>
-
       <p>
         OPEN-SCOPE is being developed around a simple principle:
         information should be accessible without turning people into products.
       </p>
-
       <p>
         Our goal is to prioritize contextual advertising rather than
         behavioral profiling, clearly identify sponsored listings,
         and minimize unnecessary collection and retention of personal data.
       </p>
-
       <p>
         Search requests are processed through our search service and
         third-party search providers. Those providers may receive the
@@ -507,10 +681,7 @@
       </p>
     </section>
 
-    <p class="motto">
-      You are not the product. Our service is.
-    </p>
-
+    <p class="motto">You are not the product. Our service is.</p>
   </main>
 
   <footer>
@@ -527,14 +698,12 @@
     const ACCOUNT_ENDPOINT =
       "https://open-scope-accounts.juanrdelgado8.workers.dev";
 
-    // Existing search interface
     const searchForm = document.getElementById("searchForm");
     const searchInput = document.getElementById("searchInput");
     const searchButton = document.getElementById("searchButton");
     const statusBox = document.getElementById("status");
     const resultsBox = document.getElementById("results");
 
-    // Account interface
     const accountSignedOut = document.getElementById("accountSignedOut");
     const accountSignedIn = document.getElementById("accountSignedIn");
     const accountEmail = document.getElementById("accountEmail");
@@ -546,7 +715,20 @@
     const verifyCodeButton = document.getElementById("verifyCodeButton");
     const signedInEmail = document.getElementById("signedInEmail");
 
+    const settingsArea = document.getElementById("settingsArea");
+    const settingsEmail = document.getElementById("settingsEmail");
+    const historyPreference = document.getElementById("historyPreference");
+    const downloadsPreference = document.getElementById("downloadsPreference");
+    const privacyMessage = document.getElementById("privacyMessage");
+    const historyList = document.getElementById("historyList");
+    const downloadsList = document.getElementById("downloadsList");
+
     let pendingEmail = "";
+    let currentAccount = null;
+    let currentPreferences = {
+      save_search_history: false,
+      record_downloads: false
+    };
 
     async function accountRequest(path, options = {}) {
       const response = await fetch(ACCOUNT_ENDPOINT + path, {
@@ -575,26 +757,44 @@
     }
 
     function showSignedOut() {
+      currentAccount = null;
+      currentPreferences = {
+        save_search_history: false,
+        record_downloads: false
+      };
       accountSignedOut.classList.remove("hidden");
       accountSignedIn.classList.add("hidden");
+      settingsArea.classList.add("hidden");
     }
 
-    function showSignedIn(email) {
+    function showSignedIn(account) {
+      currentAccount = account;
+      currentPreferences = account.preferences || {
+        save_search_history: false,
+        record_downloads: false
+      };
+
       accountSignedOut.classList.add("hidden");
       accountSignedIn.classList.remove("hidden");
-      signedInEmail.textContent = email || "Your account";
+      signedInEmail.textContent = account.email || "Your account";
+      settingsEmail.textContent = account.email || "Your account";
+
+      historyPreference.checked =
+        currentPreferences.save_search_history === true;
+      downloadsPreference.checked =
+        currentPreferences.record_downloads === true;
+
       accountMessage.textContent = "";
     }
 
     async function checkAccountSession() {
       try {
         const data = await accountRequest("/auth/me", {
-          method: "GET",
-          headers: {}
+          method: "GET"
         });
 
         if (data.authenticated && data.account) {
-          showSignedIn(data.account.email);
+          showSignedIn(data.account);
         } else {
           showSignedOut();
         }
@@ -605,9 +805,7 @@
 
     emailForm.addEventListener("submit", async function(event) {
       event.preventDefault();
-
       const email = accountEmail.value.trim();
-
       if (!email) return;
 
       pendingEmail = email;
@@ -622,9 +820,9 @@
 
         codeSection.classList.remove("hidden");
         accountMessage.textContent =
-          data.message || "If this address can receive a sign-in code, one will be sent.";
+          data.message ||
+          "If this address can receive a sign-in code, one will be sent.";
         verificationCode.focus();
-
       } catch (error) {
         accountMessage.textContent = error.message;
       } finally {
@@ -636,11 +834,11 @@
       "submit",
       async function(event) {
         event.preventDefault();
-
         const code = verificationCode.value.trim();
 
         if (!/^\d{6}$/.test(code)) {
-          accountMessage.textContent = "Enter the six-digit verification code.";
+          accountMessage.textContent =
+            "Enter the six-digit verification code.";
           return;
         }
 
@@ -664,7 +862,6 @@
             accountMessage.textContent =
               "The code was accepted, but your session could not be confirmed. Please try again.";
           }
-
         } catch (error) {
           accountMessage.textContent = error.message;
         } finally {
@@ -681,6 +878,17 @@
         pendingEmail = "";
         accountMessage.textContent = "";
         accountEmail.focus();
+      }
+    );
+
+    document.getElementById("toggleSettingsButton").addEventListener(
+      "click",
+      async function() {
+        settingsArea.classList.toggle("hidden");
+
+        if (!settingsArea.classList.contains("hidden")) {
+          await loadPreferences();
+        }
       }
     );
 
@@ -702,7 +910,6 @@
           verificationCode.value = "";
           pendingEmail = "";
           accountMessage.textContent = "You have signed out.";
-
         } catch (error) {
           accountMessage.textContent = error.message;
         } finally {
@@ -711,10 +918,305 @@
       }
     );
 
-    // Check for an existing account session when the page loads.
+    async function loadPreferences() {
+      privacyMessage.textContent = "Loading privacy settings...";
+
+      try {
+        const data = await accountRequest("/account/preferences", {
+          method: "GET"
+        });
+
+        currentPreferences = data.preferences || {
+          save_search_history: false,
+          record_downloads: false
+        };
+
+        historyPreference.checked =
+          currentPreferences.save_search_history === true;
+        downloadsPreference.checked =
+          currentPreferences.record_downloads === true;
+
+        privacyMessage.textContent = "Privacy settings loaded.";
+      } catch (error) {
+        privacyMessage.textContent = error.message;
+      }
+    }
+
+    async function savePreferences() {
+      historyPreference.disabled = true;
+      downloadsPreference.disabled = true;
+      privacyMessage.textContent = "Saving privacy settings...";
+
+      const newPreferences = {
+        save_search_history: historyPreference.checked,
+        record_downloads: downloadsPreference.checked
+      };
+
+      try {
+        const data = await accountRequest("/account/preferences", {
+          method: "PATCH",
+          body: JSON.stringify(newPreferences)
+        });
+
+        currentPreferences = data.preferences || newPreferences;
+        historyPreference.checked =
+          currentPreferences.save_search_history === true;
+        downloadsPreference.checked =
+          currentPreferences.record_downloads === true;
+
+        privacyMessage.textContent =
+          "Your privacy settings have been saved.";
+
+        if (!currentPreferences.save_search_history) {
+          historyList.replaceChildren();
+          addMessage(historyList, "Search history is currently disabled.");
+        }
+
+        if (!currentPreferences.record_downloads) {
+          downloadsList.replaceChildren();
+          addMessage(downloadsList, "Download recording is currently disabled.");
+        }
+      } catch (error) {
+        historyPreference.checked =
+          currentPreferences.save_search_history === true;
+        downloadsPreference.checked =
+          currentPreferences.record_downloads === true;
+        privacyMessage.textContent = error.message;
+      } finally {
+        historyPreference.disabled = false;
+        downloadsPreference.disabled = false;
+      }
+    }
+
+    historyPreference.addEventListener("change", savePreferences);
+    downloadsPreference.addEventListener("change", savePreferences);
+
+    function addMessage(list, message) {
+      const item = document.createElement("li");
+      const small = document.createElement("small");
+      small.textContent = message;
+      item.appendChild(small);
+      list.appendChild(item);
+    }
+
+    function formatDate(timestamp) {
+      if (!timestamp) return "Date unavailable";
+      const date = new Date(Number(timestamp) * 1000);
+      if (Number.isNaN(date.getTime())) return "Date unavailable";
+      return date.toLocaleString();
+    }
+
+    async function loadHistory() {
+      historyList.replaceChildren();
+      document.getElementById("historyMessage").textContent =
+        "Loading search history...";
+
+      try {
+        const data = await accountRequest("/account/history", {
+          method: "GET"
+        });
+
+        if (!data.enabled) {
+          addMessage(historyList, "Search history is disabled. Turn it on in Privacy Controls to begin saving searches.");
+          document.getElementById("historyMessage").textContent = "";
+          return;
+        }
+
+        if (!Array.isArray(data.history) || data.history.length === 0) {
+          addMessage(historyList, "No saved searches yet.");
+        } else {
+          data.history.forEach(function(record) {
+            const item = document.createElement("li");
+            const title = document.createElement("strong");
+            const details = document.createElement("small");
+
+            title.textContent = record.query_text || "Search";
+            details.textContent =
+              (record.category || "web") + " · " +
+              formatDate(record.searched_at);
+
+            item.appendChild(title);
+            item.appendChild(details);
+            historyList.appendChild(item);
+          });
+        }
+
+        document.getElementById("historyMessage").textContent =
+          "Search history loaded.";
+      } catch (error) {
+        document.getElementById("historyMessage").textContent =
+          error.message;
+      }
+    }
+
+    document.getElementById("loadHistoryButton").addEventListener(
+      "click",
+      loadHistory
+    );
+
+    document.getElementById("clearHistoryButton").addEventListener(
+      "click",
+      async function() {
+        if (!confirm("Clear your OPEN-SCOPE search history and saved searches?")) {
+          return;
+        }
+
+        const message = document.getElementById("historyMessage");
+        message.textContent = "Clearing search history...";
+
+        try {
+          await accountRequest("/account/history", {
+            method: "DELETE"
+          });
+
+          historyList.replaceChildren();
+          addMessage(historyList, "Your search history is clear.");
+          message.textContent = "Search history and saved searches cleared.";
+        } catch (error) {
+          message.textContent = error.message;
+        }
+      }
+    );
+
+    async function loadDownloads() {
+      downloadsList.replaceChildren();
+      document.getElementById("downloadsMessage").textContent =
+        "Loading download directory...";
+
+      try {
+        const data = await accountRequest("/account/downloads", {
+          method: "GET"
+        });
+
+        if (!data.enabled) {
+          addMessage(downloadsList, "Download recording is disabled. Turn it on in Privacy Controls to allow supported OPEN-SCOPE download actions to record downloads.");
+          document.getElementById("downloadsMessage").textContent = "";
+          return;
+        }
+
+        if (!Array.isArray(data.downloads) || data.downloads.length === 0) {
+          addMessage(downloadsList, "No download records have been saved.");
+        } else {
+          data.downloads.forEach(function(record) {
+            const item = document.createElement("li");
+            const title = document.createElement("strong");
+            const details = document.createElement("small");
+
+            title.textContent = record.file_name || "Unnamed download";
+            details.textContent =
+              (record.media_type || "File") + " · " +
+              formatDate(record.downloaded_at);
+
+            item.appendChild(title);
+            item.appendChild(details);
+
+            if (record.source_url) {
+              const source = document.createElement("small");
+              source.textContent = "Source: " + record.source_url;
+              source.style.display = "block";
+              item.appendChild(source);
+            }
+
+            if (record.device_location_label) {
+              const location = document.createElement("small");
+              location.textContent =
+                "Device location label: " + record.device_location_label;
+              location.style.display = "block";
+              item.appendChild(location);
+            }
+
+            downloadsList.appendChild(item);
+          });
+        }
+
+        document.getElementById("downloadsMessage").textContent =
+          "Download directory loaded.";
+      } catch (error) {
+        document.getElementById("downloadsMessage").textContent =
+          error.message;
+      }
+    }
+
+    document.getElementById("loadDownloadsButton").addEventListener(
+      "click",
+      loadDownloads
+    );
+
+    document.getElementById("clearDownloadsButton").addEventListener(
+      "click",
+      async function() {
+        if (!confirm("Clear the download records stored in your OPEN-SCOPE account? This will not delete files from your phone.")) {
+          return;
+        }
+
+        const message = document.getElementById("downloadsMessage");
+        message.textContent = "Clearing download records...";
+
+        try {
+          await accountRequest("/account/downloads", {
+            method: "DELETE"
+          });
+
+          downloadsList.replaceChildren();
+          addMessage(downloadsList, "Your download directory is clear.");
+          message.textContent =
+            "Download records cleared. Files on your device were not changed.";
+        } catch (error) {
+          message.textContent = error.message;
+        }
+      }
+    );
+
+    document.getElementById("clearAllDataButton").addEventListener(
+      "click",
+      async function() {
+        const approved = confirm(
+          "Clear all OPEN-SCOPE search history, saved searches, and download records, and turn off both optional tracking settings? This does not delete files or browser history on your device. This action cannot be undone."
+        );
+
+        if (!approved) return;
+
+        const button = document.getElementById("clearAllDataButton");
+        const message = document.getElementById("dataMessage");
+        button.disabled = true;
+        message.textContent = "Clearing your OPEN-SCOPE personal data...";
+
+        try {
+          const data = await accountRequest("/account/data", {
+            method: "DELETE"
+          });
+
+          currentPreferences = data.preferences || {
+            save_search_history: false,
+            record_downloads: false
+          };
+
+          historyPreference.checked = false;
+          downloadsPreference.checked = false;
+
+          historyList.replaceChildren();
+          downloadsList.replaceChildren();
+
+          addMessage(historyList, "Search history is clear.");
+          addMessage(downloadsList, "Download records are clear.");
+
+          privacyMessage.textContent =
+            "Both optional tracking settings are now off.";
+
+          message.textContent =
+            data.message ||
+            "Your OPEN-SCOPE personal data has been cleared.";
+        } catch (error) {
+          message.textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      }
+    );
+
     checkAccountSession();
 
-    // Existing OPEN-SCOPE search behavior
+    // Existing OPEN-SCOPE search behavior, with optional private history.
     searchForm.addEventListener("submit", async function(event) {
       event.preventDefault();
 
@@ -742,7 +1244,8 @@
         const data = await response.json();
 
         if (!Array.isArray(data.results) || data.results.length === 0) {
-          statusBox.textContent = "No results were found. Try another search.";
+          statusBox.textContent =
+            "No results were found. Try another search.";
           return;
         }
 
@@ -757,8 +1260,8 @@
 
           const heading = document.createElement("h3");
           const link = document.createElement("a");
-
           const url = item.url || "#";
+
           link.textContent = item.title || "Untitled result";
 
           try {
@@ -784,7 +1287,8 @@
 
           const description = document.createElement("p");
           description.textContent =
-            item.description || item.snippet || "No description available.";
+            item.description || item.snippet ||
+            "No description available.";
 
           const source = document.createElement("div");
           source.className = "result-source";
@@ -798,6 +1302,23 @@
           resultsBox.appendChild(article);
         });
 
+        // Save a private search record only when the signed-in user
+        // has explicitly enabled search history.
+        if (currentAccount &&
+            currentPreferences.save_search_history === true) {
+          try {
+            await accountRequest("/account/search", {
+              method: "POST",
+              body: JSON.stringify({
+                query: query,
+                category: "web"
+              })
+            });
+          } catch {
+            // A history-recording error must not interrupt search results.
+          }
+        }
+
       } catch (error) {
         statusBox.textContent =
           "We couldn't complete your search. Please try again shortly.";
@@ -807,10 +1328,5 @@
       }
     });
   </script>
-
 </body>
 </html>
-
-
-
-
