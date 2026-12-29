@@ -1,41 +1,122 @@
-function decodeHTML(value) {
+
+function decodeHTML(value = "") {
   return value
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&#x27;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&#x27;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#(\d+);/g, (_, code) =>
+      String.fromCodePoint(Number(code))
+    )
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) =>
+      String.fromCodePoint(parseInt(code, 16))
+    )
     .replace(/<[^>]*>/g, "")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
-function parseMojeek(html) {
-  const blocks = [
-    ...html.matchAll(/<li\b[^>]*>[\s\S]*?<\/li>/gi)
-  ];
+function getAttribute(attributes, name) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = attributes.match(
+    new RegExp("\\b" + escaped + "\\s*=\\s*([\"'])(.*?)\\1", "i")
+  );
 
+  return match ? decodeHTML(match[2]) : "";
+}
+
+function hasClass(attributes, className) {
+  const classes = getAttribute(attributes, "class");
+  return classes.split(/\s+/).includes(className);
+}
+
+function normalizeResultURL(value, baseURL) {
+  if (!value) return "";
+
+  let result = decodeHTML(value);
+
+  try {
+    const parsed = new URL(result, baseURL);
+
+    if (parsed.searchParams.has("uddg")) {
+      result = parsed.searchParams.get("uddg");
+    } else {
+      result = parsed.href;
+    }
+
+    const finalURL = new URL(result);
+
+    if (
+      finalURL.protocol !== "http:" &&
+      finalURL.protocol !== "https:"
+    ) {
+      return "";
+    }
+
+    return finalURL.href;
+  } catch {
+    return "";
+  }
+}
+
+function extractAnchors(html) {
+  const anchors = [];
+  const expression = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
+
+  for (const match of html.matchAll(expression)) {
+    anchors.push({
+      attributes: match[1],
+      content: match[2]
+    });
+  }
+
+  return anchors;
+}
+
+function parseMojeek(html) {
   const results = [];
+  const blocks = html.matchAll(
+    /<li\b[^>]*>([\s\S]*?)<\/li>/gi
+  );
 
   for (const block of blocks) {
-    const content = block[0];
+    const content = block[1];
+    const anchors = extractAnchors(content);
 
-    const urlMatch = content.match(
-      /<a\b[^>]*class=["'][^"']*\bob\b[^"']*["'][^>]*href=["']([^"']+)["']/i
+    let resultAnchor = null;
+
+    for (const anchor of anchors) {
+      if (hasClass(anchor.attributes, "ob")) {
+        resultAnchor = anchor;
+        break;
+      }
+    }
+
+    if (!resultAnchor) continue;
+
+    const url = normalizeResultURL(
+      getAttribute(resultAnchor.attributes, "href"),
+      "https://www.mojeek.com"
     );
 
     const titleMatch = content.match(
-      /<h2\b[^>]*>\s*<a\b[^>]*>([\s\S]*?)<\/a>/i
+      /<h2\b[^>]*>([\s\S]*?)<\/h2>/i
     );
 
     const descriptionMatch = content.match(
-      /<p\b[^>]*class=["'][^"']*\bs\b[^"']*["'][^>]*>([\s\S]*?)<\/p>/i
+      /<p\b[^>]*class\s*=\s*["'][^"']*\bs\b[^"']*["'][^>]*>([\s\S]*?)<\/p>/i
     );
 
-    if (urlMatch && titleMatch) {
+    const title = titleMatch
+      ? decodeHTML(titleMatch[1])
+      : decodeHTML(resultAnchor.content);
+
+    if (url && title) {
       results.push({
-        title: decodeHTML(titleMatch[1]),
-        url: decodeHTML(urlMatch[1]),
+        title,
+        url,
         description: descriptionMatch
           ? decodeHTML(descriptionMatch[1])
           : ""
@@ -47,158 +128,260 @@ function parseMojeek(html) {
 }
 
 function parseDuckDuckGo(html) {
-  const links = [
-    ...html.matchAll(
-      /<a[^>]*class="[^"]*result__a[^"]*"[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi
-    )
-  ];
+  const results = [];
+  const seen = new Set();
+  const anchors = extractAnchors(html);
 
-  const snippets = [
-    ...html.matchAll(
-      /<(?:a|td)[^>]*class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/(?:a|td)>/gi
-    )
-  ];
-
-  return links.slice(0, 10).map((match, index) => {
-    let resultURL = decodeHTML(match[1]);
-
-    try {
-      const parsed = new URL(resultURL, "https://duckduckgo.com");
-
-      if (parsed.searchParams.has("uddg")) {
-        resultURL = parsed.searchParams.get("uddg");
-      } else {
-        resultURL = parsed.href;
-      }
-    } catch {
-      resultURL = "";
+  for (const anchor of anchors) {
+    if (!hasClass(anchor.attributes, "result__a")) {
+      continue;
     }
 
-    return {
-      title: decodeHTML(match[2]),
-      url: resultURL,
-      description: snippets[index]
-        ? decodeHTML(snippets[index][1])
-        : ""
-    };
-  }).filter(item => item.title && item.url);
+    const url = normalizeResultURL(
+      getAttribute(anchor.attributes, "href"),
+      "https://html.duckduckgo.com"
+    );
+
+    const title = decodeHTML(anchor.content);
+
+    if (!url || !title || seen.has(url)) {
+      continue;
+    }
+
+    seen.add(url);
+
+    results.push({
+      title,
+      url,
+      description: ""
+    });
+  }
+
+  // Try to associate descriptions with the matching result.
+  const resultBlocks = html.matchAll(
+    /<div\b([^>]*)>([\s\S]*?)<\/div>/gi
+  );
+
+  for (const block of resultBlocks) {
+    const content = block[2];
+
+    if (
+      !/result__body|result__title|result__snippet/i.test(content)
+    ) {
+      continue;
+    }
+
+    const blockAnchors = extractAnchors(content);
+    let resultURL = "";
+
+    for (const anchor of blockAnchors) {
+      if (hasClass(anchor.attributes, "result__a")) {
+        resultURL = normalizeResultURL(
+          getAttribute(anchor.attributes, "href"),
+          "https://html.duckduckgo.com"
+        );
+        break;
+      }
+    }
+
+    if (!resultURL) continue;
+
+    const snippetMatch = content.match(
+      /<(?:a|td|div|span)[^>]*class\s*=\s*["'][^"']*\bresult__snippet\b[^"']*["'][^>]*>([\s\S]*?)<\/(?:a|td|div|span)>/i
+    );
+
+    if (snippetMatch) {
+      const result = results.find(item => item.url === resultURL);
+
+      if (result) {
+        result.description = decodeHTML(snippetMatch[1]);
+      }
+    }
+  }
+
+  return results;
+}
+
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+async function fetchProvider(url, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    signal: AbortSignal.timeout(12000)
+  });
+
+  const html = await response.text();
+
+  return {
+    status: response.status,
+    ok: response.ok,
+    html
+  };
+}
+
+function pageTitle(html) {
+  const match = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  return match ? decodeHTML(match[1]) : "Unknown response";
 }
 
 export default {
   async fetch(request) {
     const url = new URL(request.url);
 
-    const headers = {
-      "Content-Type": "application/json; charset=utf-8",
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type"
-    };
-
     if (request.method === "OPTIONS") {
-      return new Response(null, { headers });
+      return new Response(null, {
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "GET, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type"
+        }
+      });
+    }
+
+    if (request.method !== "GET") {
+      return jsonResponse({
+        engine: "OPEN-SCOPE",
+        error: "Only GET requests are supported."
+      }, 405);
     }
 
     if (url.pathname !== "/search") {
-      return new Response(JSON.stringify({
+      return jsonResponse({
         engine: "OPEN-SCOPE",
         status: "online",
         providers: ["Mojeek", "DuckDuckGo"],
         search_endpoint: "/search?q=your-search"
-      }), { headers });
+      });
     }
 
-    const query = url.searchParams.get("q");
+    const query = (url.searchParams.get("q") || "").trim();
 
-    if (!query || !query.trim()) {
-      return new Response(JSON.stringify({
+    if (!query) {
+      return jsonResponse({
+        engine: "OPEN-SCOPE",
         error: "Please enter a search query."
-      }), { status: 400, headers });
+      }, 400);
     }
 
-    const searchURL =
-      "https://www.mojeek.com/search?q=" +
-      encodeURIComponent(query);
+    if (query.length > 500) {
+      return jsonResponse({
+        engine: "OPEN-SCOPE",
+        error: "Search queries must be 500 characters or fewer."
+      }, 400);
+    }
 
+    const diagnostics = [];
+
+    // Primary provider: Mojeek.
     try {
-      const response = await fetch(searchURL, {
+      const mojeekURL =
+        "https://www.mojeek.com/search?q=" +
+        encodeURIComponent(query);
+
+      const response = await fetchProvider(mojeekURL, {
         headers: {
-          "User-Agent": "Mozilla/5.0",
-          "Accept": "text/html"
-        },
-        signal: AbortSignal.timeout(12000)
+          "User-Agent": "Mozilla/5.0 (compatible; OPEN-SCOPE/1.0)",
+          "Accept": "text/html,application/xhtml+xml"
+        }
       });
 
       if (response.ok) {
-        const html = await response.text();
-        const results = parseMojeek(html).slice(0, 10);
+        const results = parseMojeek(response.html).slice(0, 10);
 
         if (results.length > 0) {
-          return new Response(JSON.stringify({
+          return jsonResponse({
             engine: "OPEN-SCOPE",
             provider: "Mojeek",
             query,
             count: results.length,
             results
-          }), { headers });
+          });
         }
+
+        diagnostics.push({
+          provider: "Mojeek",
+          status: response.status,
+          page: pageTitle(response.html),
+          message: "No recognizable search results were found."
+        });
+      } else {
+        diagnostics.push({
+          provider: "Mojeek",
+          status: response.status,
+          message: "Provider returned an unsuccessful response."
+        });
       }
     } catch (error) {
-      // Try the backup provider.
+      diagnostics.push({
+        provider: "Mojeek",
+        message: error.message
+      });
     }
 
+    // Backup provider: DuckDuckGo.
     try {
-      const response = await fetch(
-        "https://html.duckduckgo.com/html/",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-            "User-Agent": "Mozilla/5.0",
-            "Referer": "https://html.duckduckgo.com/",
-            "Accept": "text/html"
-          },
-          body: new URLSearchParams({ q: query }).toString(),
-          signal: AbortSignal.timeout(12000)
+      const duckURL =
+        "https://html.duckduckgo.com/html/?q=" +
+        encodeURIComponent(query);
+
+      const response = await fetchProvider(duckURL, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; OPEN-SCOPE/1.0)",
+          "Accept": "text/html,application/xhtml+xml",
+          "Referer": "https://html.duckduckgo.com/"
         }
-      );
+      });
 
       if (response.ok) {
-        const html = await response.text();
-        const results = parseDuckDuckGo(html).slice(0, 10);
+        const results = parseDuckDuckGo(response.html).slice(0, 10);
 
         if (results.length > 0) {
-          return new Response(JSON.stringify({
+          return jsonResponse({
             engine: "OPEN-SCOPE",
             provider: "DuckDuckGo",
             query,
             count: results.length,
             results
-          }), { headers });
+          });
         }
 
-        return new Response(JSON.stringify({
-          engine: "OPEN-SCOPE",
-          error: "The search provider responded, but no results could be parsed.",
+        diagnostics.push({
           provider: "DuckDuckGo",
-          html_length: html.length,
-          html_preview: html.slice(0, 500)
-        }), { status: 502, headers });
+          status: response.status,
+          page: pageTitle(response.html),
+          html_length: response.html.length,
+          message: "The provider responded, but no recognizable search results were found."
+        });
+      } else {
+        diagnostics.push({
+          provider: "DuckDuckGo",
+          status: response.status,
+          message: "Provider returned an unsuccessful response."
+        });
       }
-
-      return new Response(JSON.stringify({
-        engine: "OPEN-SCOPE",
-        error: "Both search providers failed to return usable results.",
-        provider_status: response.status
-      }), { status: 502, headers });
-
     } catch (error) {
-      return new Response(JSON.stringify({
-        engine: "OPEN-SCOPE",
-        error: "Search providers could not be reached.",
-        details: error.message
-      }), { status: 502, headers });
+      diagnostics.push({
+        provider: "DuckDuckGo",
+        message: error.message
+      });
     }
+
+    return jsonResponse({
+      engine: "OPEN-SCOPE",
+      error: "Search providers did not return usable results.",
+      diagnostics
+    }, 502);
   }
 };
 
