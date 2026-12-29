@@ -7,6 +7,8 @@ const CODE_LIFETIME_SECONDS = 600;
 const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60;
 const MAX_CODE_REQUESTS_PER_HOUR = 3;
 const MAX_CODE_ATTEMPTS = 5;
+const MAX_HISTORY_ITEMS = 100;
+const MAX_DOWNLOAD_ITEMS = 100;
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -16,7 +18,7 @@ function json(data, status = 200, extraHeaders = {}) {
       "Cache-Control": "no-store",
       "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
       "Access-Control-Allow-Credentials": "true",
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
       "Vary": "Origin",
       ...extraHeaders
@@ -50,10 +52,12 @@ function randomCode() {
   const data = new Uint32Array(1);
   const limit = Math.floor(4294967296 / 1000000) * 1000000;
   let number;
+
   do {
     crypto.getRandomValues(data);
     number = data[0];
   } while (number >= limit);
+
   return String(number % 1000000).padStart(6, "0");
 }
 
@@ -88,10 +92,23 @@ function sameValue(a, b) {
       a.length !== b.length) return false;
 
   let result = 0;
+
   for (let i = 0; i < a.length; i++) {
     result |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
+
   return result === 0;
+}
+
+function validCategory(value) {
+  return typeof value === "string" &&
+    ["web", "news", "images", "videos", "research", "legal"]
+      .includes(value);
+}
+
+function validMediaType(value) {
+  return typeof value === "string" &&
+    ["image", "video", "document", "other"].includes(value);
 }
 
 async function sendLoginEmail(env, email, code) {
@@ -141,6 +158,7 @@ async function requestCode(request, env) {
   }
 
   let body;
+
   try {
     body = await request.json();
   } catch {
@@ -207,6 +225,7 @@ async function requestCode(request, env) {
 
     const code = randomCode();
     const challengeId = crypto.randomUUID();
+
     const tokenHash = await hashToken(
       `${challengeId}:sign_in:${code}`,
       env.AUTH_TOKEN_PEPPER
@@ -243,7 +262,9 @@ async function requestCode(request, env) {
     });
 
   } catch {
-    return json({ error: "The sign-in request could not be completed." }, 500);
+    return json({
+      error: "The sign-in request could not be completed."
+    }, 500);
   }
 }
 
@@ -256,6 +277,7 @@ async function verifyCode(request, env) {
   }
 
   let body;
+
   try {
     body = await request.json();
   } catch {
@@ -265,7 +287,10 @@ async function verifyCode(request, env) {
   const email = typeof body.email === "string"
     ? body.email.trim().toLowerCase()
     : "";
-  const code = typeof body.code === "string" ? body.code.trim() : "";
+
+  const code = typeof body.code === "string"
+    ? body.code.trim()
+    : "";
 
   if (!validEmail(email) || !/^\d{6}$/.test(code)) {
     return json({ error: "The code is invalid or expired." }, 400);
@@ -350,12 +375,14 @@ async function verifyCode(request, env) {
     `).bind(account.id, now).run();
 
     const sessionToken = randomToken(32);
+
     const sessionHash = await hashToken(
       `session:${sessionToken}`,
       env.AUTH_TOKEN_PEPPER
     );
 
     const sessionId = crypto.randomUUID();
+
     const userAgent = (request.headers.get("User-Agent") || "")
       .slice(0, 200);
 
@@ -389,51 +416,55 @@ async function verifyCode(request, env) {
   }
 }
 
-async function currentSession(request, env) {
+async function authenticate(request, env) {
   if (!env.AUTH_TOKEN_PEPPER ||
       env.AUTH_TOKEN_PEPPER.length < 32) {
-    return json({ authenticated: false }, 503);
+    return null;
   }
 
   const token = getCookie(request, COOKIE_NAME);
-  if (!token) {
-    return json({ authenticated: false });
-  }
 
+  if (!token) return null;
+
+  const tokenHash = await hashToken(
+    `session:${token}`,
+    env.AUTH_TOKEN_PEPPER
+  );
+
+  const now = Math.floor(Date.now() / 1000);
+
+  const session = await env.DB.prepare(`
+    SELECT
+      s.id AS session_id,
+      s.account_id,
+      a.email
+    FROM account_sessions s
+    JOIN accounts a ON a.id = s.account_id
+    WHERE s.token_hash = ?
+      AND s.revoked_at IS NULL
+      AND s.expires_at > ?
+      AND a.disabled_at IS NULL
+    LIMIT 1
+  `).bind(tokenHash, now).first();
+
+  if (!session) return null;
+
+  await env.DB.prepare(`
+    UPDATE account_sessions
+    SET last_seen_at = ?
+    WHERE id = ?
+  `).bind(now, session.session_id).run();
+
+  return session;
+}
+
+async function currentSession(request, env) {
   try {
-    const tokenHash = await hashToken(
-      `session:${token}`,
-      env.AUTH_TOKEN_PEPPER
-    );
-    const now = Math.floor(Date.now() / 1000);
-
-    const session = await env.DB.prepare(`
-      SELECT
-        s.id AS session_id,
-        s.account_id,
-        s.expires_at,
-        a.email,
-        a.email_verified_at
-      FROM account_sessions s
-      JOIN accounts a ON a.id = s.account_id
-      WHERE s.token_hash = ?
-        AND s.revoked_at IS NULL
-        AND s.expires_at > ?
-        AND a.disabled_at IS NULL
-      LIMIT 1
-    `).bind(tokenHash, now).first();
+    const session = await authenticate(request, env);
 
     if (!session) {
-      return json({ authenticated: false }, 401, {
-        "Set-Cookie": cookieHeader("", 0)
-      });
+      return json({ authenticated: false });
     }
-
-    await env.DB.prepare(`
-      UPDATE account_sessions
-      SET last_seen_at = ?
-      WHERE id = ?
-    `).bind(now, session.session_id).run();
 
     const preferences = await env.DB.prepare(`
       SELECT save_search_history, record_downloads
@@ -445,7 +476,6 @@ async function currentSession(request, env) {
       authenticated: true,
       account: {
         email: session.email,
-        email_verified: session.email_verified_at !== null,
         preferences: {
           save_search_history:
             Boolean(preferences?.save_search_history),
@@ -493,6 +523,456 @@ async function logout(request, env) {
   }
 }
 
+async function getPreferences(session, env) {
+  const preferences = await env.DB.prepare(`
+    SELECT save_search_history, record_downloads
+    FROM account_preferences
+    WHERE account_id = ?
+  `).bind(session.account_id).first();
+
+  return json({
+    preferences: {
+      save_search_history:
+        Boolean(preferences?.save_search_history),
+      record_downloads:
+        Boolean(preferences?.record_downloads)
+    }
+  });
+}
+
+async function updatePreferences(request, session, env) {
+  let body;
+
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "Invalid settings request." }, 400);
+  }
+
+  const allowed = ["save_search_history", "record_downloads"];
+  const keys = Object.keys(body || {});
+
+  if (keys.length === 0 ||
+      keys.some(key => !allowed.includes(key)) ||
+      keys.some(key => typeof body[key] !== "boolean")) {
+    return json({ error: "Invalid privacy settings." }, 400);
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+
+  try {
+    await env.DB.prepare(`
+      INSERT INTO account_preferences
+        (account_id, save_search_history, record_downloads, updated_at)
+      VALUES (?, ?, ?, ?)
+      ON CONFLICT(account_id) DO UPDATE SET
+        save_search_history = excluded.save_search_history,
+        record_downloads = excluded.record_downloads,
+        updated_at = excluded.updated_at
+    `).bind(
+      session.account_id,
+      body.save_search_history === true ? 1 : 0,
+      body.record_downloads === true ? 1 : 0,
+      now
+    ).run();
+
+    if (body.save_search_history === false) {
+      await env.DB.prepare(`
+        DELETE FROM search_history WHERE account_id = ?
+      `).bind(session.account_id).run();
+    }
+
+    if (body.record_downloads === false) {
+      await env.DB.prepare(`
+        DELETE FROM download_records WHERE account_id = ?
+      `).bind(session.account_id).run();
+    }
+
+    return getPreferences(session, env);
+
+  } catch {
+    return json({ error: "Privacy settings could not be saved." }, 500);
+  }
+}
+
+async function saveSearch(request, session, env) {
+  let body;
+
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "Invalid search record." }, 400);
+  }
+
+  const query = typeof body.query === "string"
+    ? body.query.trim()
+    : "";
+
+  const category = validCategory(body.category)
+    ? body.category
+    : "web";
+
+  if (!query || query.length > 500) {
+    return json({ error: "Invalid search query." }, 400);
+  }
+
+  try {
+    const preferences = await env.DB.prepare(`
+      SELECT save_search_history
+      FROM account_preferences
+      WHERE account_id = ?
+    `).bind(session.account_id).first();
+
+    if (!preferences || preferences.save_search_history !== 1) {
+      return json({ saved: false, reason: "history_disabled" });
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+
+    await env.DB.prepare(`
+      INSERT INTO search_history
+        (id, account_id, query_text, category, searched_at)
+      VALUES (?, ?, ?, ?, ?)
+    `).bind(
+      crypto.randomUUID(),
+      session.account_id,
+      query,
+      category,
+      now
+    ).run();
+
+    await env.DB.prepare(`
+      DELETE FROM search_history
+      WHERE account_id = ?
+        AND id NOT IN (
+          SELECT id
+          FROM search_history
+          WHERE account_id = ?
+          ORDER BY searched_at DESC
+          LIMIT ?
+        )
+    `).bind(
+      session.account_id,
+      session.account_id,
+      MAX_HISTORY_ITEMS
+    ).run();
+
+    return json({ saved: true });
+
+  } catch {
+    return json({ error: "Search history could not be saved." }, 500);
+  }
+}
+
+async function getHistory(session, env) {
+  try {
+    const preferences = await env.DB.prepare(`
+      SELECT save_search_history
+      FROM account_preferences
+      WHERE account_id = ?
+    `).bind(session.account_id).first();
+
+    if (!preferences || preferences.save_search_history !== 1) {
+      return json({ enabled: false, history: [] });
+    }
+
+    const result = await env.DB.prepare(`
+      SELECT id, query_text, category, searched_at
+      FROM search_history
+      WHERE account_id = ?
+      ORDER BY searched_at DESC
+      LIMIT ?
+    `).bind(session.account_id, MAX_HISTORY_ITEMS).all();
+
+    return json({
+      enabled: true,
+      history: result.results || []
+    });
+
+  } catch {
+    return json({ error: "Search history could not be loaded." }, 500);
+  }
+}
+
+async function clearHistory(session, env) {
+  try {
+    await env.DB.prepare(`
+      DELETE FROM search_history WHERE account_id = ?
+    `).bind(session.account_id).run();
+
+    await env.DB.prepare(`
+      DELETE FROM saved_searches WHERE account_id = ?
+    `).bind(session.account_id).run();
+
+    return json({
+      cleared: true,
+      message: "Your OPEN-SCOPE search history and saved searches were cleared."
+    });
+
+  } catch {
+    return json({ error: "Search history could not be cleared." }, 500);
+  }
+}
+
+async function saveDownload(request, session, env) {
+  let body;
+
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "Invalid download record." }, 400);
+  }
+
+  const fileName = typeof body.file_name === "string"
+    ? body.file_name.trim().slice(0, 255)
+    : "";
+
+  const mediaType = body.media_type;
+
+  const sourceUrl = typeof body.source_url === "string"
+    ? body.source_url.slice(0, 2048)
+    : null;
+
+  const locationLabel =
+    typeof body.device_location_label === "string"
+      ? body.device_location_label.slice(0, 255)
+      : null;
+
+  if (!fileName || !validMediaType(mediaType)) {
+    return json({ error: "Invalid download information." }, 400);
+  }
+
+  if (sourceUrl) {
+    try {
+      const parsed = new URL(sourceUrl);
+      if (!["http:", "https:"].includes(parsed.protocol)) {
+        return json({ error: "Invalid source address." }, 400);
+      }
+    } catch {
+      return json({ error: "Invalid source address." }, 400);
+    }
+  }
+
+  try {
+    const preferences = await env.DB.prepare(`
+      SELECT record_downloads
+      FROM account_preferences
+      WHERE account_id = ?
+    `).bind(session.account_id).first();
+
+    if (!preferences || preferences.record_downloads !== 1) {
+      return json({ saved: false, reason: "download_tracking_disabled" });
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+
+    await env.DB.prepare(`
+      INSERT INTO download_records
+        (id, account_id, file_name, media_type, source_url,
+         downloaded_at, device_location_label, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).bind(
+      crypto.randomUUID(),
+      session.account_id,
+      fileName,
+      mediaType,
+      sourceUrl,
+      now,
+      locationLabel,
+      now
+    ).run();
+
+    await env.DB.prepare(`
+      DELETE FROM download_records
+      WHERE account_id = ?
+        AND id NOT IN (
+          SELECT id
+          FROM download_records
+          WHERE account_id = ?
+          ORDER BY downloaded_at DESC
+          LIMIT ?
+        )
+    `).bind(
+      session.account_id,
+      session.account_id,
+      MAX_DOWNLOAD_ITEMS
+    ).run();
+
+    return json({ saved: true });
+
+  } catch {
+    return json({ error: "Download record could not be saved." }, 500);
+  }
+}
+
+async function getDownloads(session, env) {
+  try {
+    const preferences = await env.DB.prepare(`
+      SELECT record_downloads
+      FROM account_preferences
+      WHERE account_id = ?
+    `).bind(session.account_id).first();
+
+    if (!preferences || preferences.record_downloads !== 1) {
+      return json({ enabled: false, downloads: [] });
+    }
+
+    const result = await env.DB.prepare(`
+      SELECT id, file_name, media_type, source_url,
+             downloaded_at, device_location_label
+      FROM download_records
+      WHERE account_id = ?
+      ORDER BY downloaded_at DESC
+      LIMIT ?
+    `).bind(session.account_id, MAX_DOWNLOAD_ITEMS).all();
+
+    return json({
+      enabled: true,
+      downloads: result.results || []
+    });
+
+  } catch {
+    return json({ error: "Download records could not be loaded." }, 500);
+  }
+}
+
+async function clearDownloads(session, env) {
+  try {
+    await env.DB.prepare(`
+      DELETE FROM download_records WHERE account_id = ?
+    `).bind(session.account_id).run();
+
+    return json({
+      cleared: true,
+      message: "Your OPEN-SCOPE download records were cleared."
+    });
+
+  } catch {
+    return json({ error: "Download records could not be cleared." }, 500);
+  }
+}
+
+async function clearPersonalData(session, env) {
+  try {
+    await env.DB.batch([
+      env.DB.prepare(`
+        DELETE FROM search_history WHERE account_id = ?
+      `).bind(session.account_id),
+
+      env.DB.prepare(`
+        DELETE FROM saved_searches WHERE account_id = ?
+      `).bind(session.account_id),
+
+      env.DB.prepare(`
+        DELETE FROM download_records WHERE account_id = ?
+      `).bind(session.account_id),
+
+      env.DB.prepare(`
+        UPDATE account_preferences
+        SET save_search_history = 0,
+            record_downloads = 0,
+            updated_at = ?
+        WHERE account_id = ?
+      `).bind(
+        Math.floor(Date.now() / 1000),
+        session.account_id
+      )
+    ]);
+
+    return json({
+      cleared: true,
+      preferences: {
+        save_search_history: false,
+        record_downloads: false
+      },
+      message:
+        "OPEN-SCOPE search history, saved searches, and download records have been cleared. Both optional tracking settings are now off."
+    });
+
+  } catch {
+    return json({ error: "Your personal data could not be cleared." }, 500);
+  }
+}
+
+async function health(env) {
+  try {
+    const result = await env.DB.prepare(`
+      SELECT name, type
+      FROM sqlite_master
+      WHERE type IN ('table', 'index')
+        AND name NOT LIKE 'sqlite_%'
+        AND name NOT LIKE '_cf_%'
+    `).all();
+
+    const objects = result.results || [];
+
+    const tables = objects
+      .filter(item => item.type === "table")
+      .map(item => item.name);
+
+    const indexes = objects
+      .filter(item => item.type === "index")
+      .map(item => item.name);
+
+    const expectedTables = [
+      "accounts",
+      "email_login_challenges",
+      "account_sessions",
+      "account_preferences",
+      "search_history",
+      "saved_searches",
+      "download_records",
+      "subscriptions"
+    ];
+
+    const expectedIndexes = [
+      "idx_email_challenges_account_expiry",
+      "idx_sessions_account_expiry",
+      "idx_history_account_time",
+      "idx_saved_searches_account_updated",
+      "idx_download_records_account_time",
+      "idx_subscriptions_account_status"
+    ];
+
+    const missingTables =
+      expectedTables.filter(name => !tables.includes(name));
+
+    const missingIndexes =
+      expectedIndexes.filter(name => !indexes.includes(name));
+
+    const ready =
+      missingTables.length === 0 &&
+      missingIndexes.length === 0;
+
+    return json({
+      service: "OPEN-SCOPE Accounts",
+      status: ready ? "online" : "database_schema_incomplete",
+      database_connected: true,
+      expected_tables: expectedTables.length,
+      found_expected_tables:
+        expectedTables.length - missingTables.length,
+      expected_indexes: expectedIndexes.length,
+      found_expected_indexes:
+        expectedIndexes.length - missingIndexes.length,
+      missing_tables: missingTables,
+      missing_indexes: missingIndexes,
+      authentication: "email_code_sessions",
+      account_features: [
+        "privacy_preferences",
+        "private_search_history",
+        "download_records",
+        "personal_data_clearing"
+      ]
+    }, ready ? 200 : 503);
+
+  } catch {
+    return json({
+      service: "OPEN-SCOPE Accounts",
+      status: "database_error"
+    }, 503);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -508,7 +988,7 @@ export default {
         headers: {
           "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
           "Access-Control-Allow-Credentials": "true",
-          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+          "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type",
           "Access-Control-Max-Age": "86400",
           "Vary": "Origin"
@@ -522,11 +1002,17 @@ export default {
 
     if (request.method === "POST" &&
         url.pathname === "/auth/request-code") {
+      if (origin !== ALLOWED_ORIGIN) {
+        return json({ error: "Request origin could not be verified." }, 403);
+      }
       return requestCode(request, env);
     }
 
     if (request.method === "POST" &&
         url.pathname === "/auth/verify-code") {
+      if (origin !== ALLOWED_ORIGIN) {
+        return json({ error: "Request origin could not be verified." }, 403);
+      }
       return verifyCode(request, env);
     }
 
@@ -537,80 +1023,92 @@ export default {
 
     if (request.method === "POST" &&
         url.pathname === "/auth/logout") {
+      if (origin !== ALLOWED_ORIGIN) {
+        return json({ error: "Request origin could not be verified." }, 403);
+      }
       return logout(request, env);
     }
 
     if (request.method === "GET" &&
         (url.pathname === "/" || url.pathname === "/health")) {
-      try {
-        const result = await env.DB.prepare(`
-          SELECT name, type
-          FROM sqlite_master
-          WHERE type IN ('table', 'index')
-            AND name NOT LIKE 'sqlite_%'
-            AND name NOT LIKE '_cf_%'
-        `).all();
+      return health(env);
+    }
 
-        const objects = result.results || [];
-        const tables = objects
-          .filter(item => item.type === "table")
-          .map(item => item.name);
-        const indexes = objects
-          .filter(item => item.type === "index")
-          .map(item => item.name);
+    const accountRoutes = [
+      "/account/preferences",
+      "/account/search",
+      "/account/history",
+      "/account/downloads",
+      "/account/data"
+    ];
 
-        const expectedTables = [
-          "accounts",
-          "email_login_challenges",
-          "account_sessions",
-          "account_preferences",
-          "search_history",
-          "saved_searches",
-          "download_records",
-          "subscriptions"
-        ];
-
-        const expectedIndexes = [
-          "idx_email_challenges_account_expiry",
-          "idx_sessions_account_expiry",
-          "idx_history_account_time",
-          "idx_saved_searches_account_updated",
-          "idx_download_records_account_time",
-          "idx_subscriptions_account_status"
-        ];
-
-        const missingTables =
-          expectedTables.filter(name => !tables.includes(name));
-        const missingIndexes =
-          expectedIndexes.filter(name => !indexes.includes(name));
-
-        const ready =
-          missingTables.length === 0 &&
-          missingIndexes.length === 0;
-
-        return json({
-          service: "OPEN-SCOPE Accounts",
-          status: ready ? "online" : "database_schema_incomplete",
-          database_connected: true,
-          expected_tables: expectedTables.length,
-          found_expected_tables:
-            expectedTables.length - missingTables.length,
-          expected_indexes: expectedIndexes.length,
-          found_expected_indexes:
-            expectedIndexes.length - missingIndexes.length,
-          missing_tables: missingTables,
-          missing_indexes: missingIndexes,
-          authentication: "email_code_sessions"
-        }, ready ? 200 : 503);
-
-      } catch {
-        return json({
-          service: "OPEN-SCOPE Accounts",
-          status: "database_error"
-        }, 503);
+    if (accountRoutes.includes(url.pathname)) {
+      if (["POST", "PATCH", "DELETE"].includes(request.method) &&
+          origin !== ALLOWED_ORIGIN) {
+        return json({ error: "Request origin could not be verified." }, 403);
       }
+
+      let session;
+
+      try {
+        session = await authenticate(request, env);
+      } catch {
+        return json({ error: "Account session could not be verified." }, 500);
+      }
+
+      if (!session) {
+        return json({ error: "Please sign in to access your account." }, 401);
+      }
+
+      if (url.pathname === "/account/preferences" &&
+          request.method === "GET") {
+        return getPreferences(session, env);
+      }
+
+      if (url.pathname === "/account/preferences" &&
+          request.method === "PATCH") {
+        return updatePreferences(request, session, env);
+      }
+
+      if (url.pathname === "/account/search" &&
+          request.method === "POST") {
+        return saveSearch(request, session, env);
+      }
+
+      if (url.pathname === "/account/history" &&
+          request.method === "GET") {
+        return getHistory(session, env);
+      }
+
+      if (url.pathname === "/account/history" &&
+          request.method === "DELETE") {
+        return clearHistory(session, env);
+      }
+
+      if (url.pathname === "/account/downloads" &&
+          request.method === "GET") {
+        return getDownloads(session, env);
+      }
+
+      if (url.pathname === "/account/downloads" &&
+          request.method === "POST") {
+        return saveDownload(request, session, env);
+      }
+
+      if (url.pathname === "/account/downloads" &&
+          request.method === "DELETE") {
+        return clearDownloads(session, env);
+      }
+
+      if (url.pathname === "/account/data" &&
+          request.method === "DELETE") {
+        return clearPersonalData(session, env);
+      }
+
+      return json({ error: "Method not allowed." }, 405);
     }
 
     return json({ error: "Not found." }, 404);
   }
 };
+
