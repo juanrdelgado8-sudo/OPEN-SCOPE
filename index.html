@@ -22,13 +22,9 @@
       --border: rgba(126, 190, 215, 0.2);
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
-    html {
-      scroll-behavior: smooth;
-    }
+    html { scroll-behavior: smooth; }
 
     body {
       margin: 0;
@@ -41,9 +37,7 @@
       line-height: 1.6;
     }
 
-    a {
-      color: inherit;
-    }
+    a { color: inherit; }
 
     .container {
       width: min(1100px, 92%);
@@ -128,11 +122,10 @@
       font-size: 1rem;
     }
 
-    .search-form input::placeholder {
-      color: #8ba2b5;
-    }
+    .search-form input::placeholder { color: #8ba2b5; }
 
-    .search-form button {
+    .search-form button,
+    .account-button {
       border: none;
       border-radius: 40px;
       padding: 12px 27px;
@@ -143,11 +136,11 @@
       cursor: pointer;
     }
 
-    .search-form button:hover {
-      background: white;
-    }
+    .search-form button:hover,
+    .account-button:hover { background: white; }
 
-    .search-form button:disabled {
+    .search-form button:disabled,
+    .account-button:disabled {
       opacity: 0.6;
       cursor: wait;
     }
@@ -157,6 +150,72 @@
       font-size: 0.82rem;
       margin-top: 12px;
     }
+
+    .account-panel {
+      max-width: 790px;
+      margin: 28px auto;
+      padding: 24px;
+      background: linear-gradient(145deg, #10243a, #0a1727);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .account-panel h2 {
+      color: var(--cyan);
+      font-size: 1.3rem;
+      margin: 0 0 8px;
+    }
+
+    .account-panel p {
+      color: var(--muted);
+      margin: 6px 0 16px;
+      font-size: 0.9rem;
+    }
+
+    .account-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .account-form input {
+      flex: 1 1 220px;
+      min-width: 0;
+      padding: 13px 15px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface);
+      color: white;
+      font-size: 1rem;
+    }
+
+    .account-form input:focus {
+      outline: 1px solid var(--cyan);
+      border-color: var(--cyan);
+    }
+
+    .account-message {
+      min-height: 24px;
+      margin-top: 12px;
+      color: var(--cyan-soft);
+      font-size: 0.88rem;
+      overflow-wrap: anywhere;
+    }
+
+    .account-secondary {
+      background: transparent;
+      color: var(--cyan-soft);
+      border: 1px solid var(--border);
+      border-radius: 30px;
+      padding: 9px 16px;
+      cursor: pointer;
+    }
+
+    .account-secondary:hover {
+      border-color: var(--cyan);
+    }
+
+    .hidden { display: none !important; }
 
     .navigation {
       display: flex;
@@ -180,9 +239,7 @@
       color: var(--cyan);
     }
 
-    .nav-item.coming {
-      color: #8296a7;
-    }
+    .nav-item.coming { color: #8296a7; }
 
     .coming-label {
       display: block;
@@ -219,13 +276,8 @@
       overflow-wrap: anywhere;
     }
 
-    .result h3 a {
-      text-decoration: none;
-    }
-
-    .result h3 a:hover {
-      text-decoration: underline;
-    }
+    .result h3 a { text-decoration: none; }
+    .result h3 a:hover { text-decoration: underline; }
 
     .result-url {
       color: #8ab7a8;
@@ -283,35 +335,25 @@
       font-size: 0.8rem;
     }
 
-    footer p {
-      margin: 5px 0;
-    }
+    footer p { margin: 5px 0; }
 
     @media (max-width: 600px) {
-      header {
-        padding-top: 22px;
-      }
+      header { padding-top: 22px; }
 
-      .tagline {
-        letter-spacing: 0.15em;
-      }
+      .tagline { letter-spacing: 0.15em; }
 
-      .search-form {
-        border-radius: 18px;
-      }
+      .search-form { border-radius: 18px; }
 
       .search-form input {
         padding: 12px 9px;
         font-size: 0.9rem;
       }
 
-      .search-form button {
-        padding: 11px 17px;
-      }
+      .search-form button { padding: 11px 17px; }
 
-      .about {
-        padding: 21px;
-      }
+      .about { padding: 21px; }
+
+      .account-panel { padding: 19px; }
     }
   </style>
 </head>
@@ -334,6 +376,63 @@
         alt="OPEN-SCOPE cinematic observatory and telescope artwork"
       >
     </div>
+
+    <section class="account-panel" aria-label="OPEN-SCOPE account">
+      <div id="accountSignedOut">
+        <h2>Your OPEN-SCOPE Account</h2>
+        <p>
+          Sign in with your email to access your private account.
+          We will email you a one-time verification code.
+        </p>
+
+        <form class="account-form" id="emailForm">
+          <input
+            type="email"
+            id="accountEmail"
+            placeholder="Your email address"
+            autocomplete="email"
+            maxlength="254"
+            required
+          >
+          <button class="account-button" id="requestCodeButton" type="submit">
+            Send Sign-In Code
+          </button>
+        </form>
+
+        <div id="codeSection" class="hidden">
+          <p>Enter the six-digit code sent to your email address.</p>
+          <form class="account-form" id="verifyForm">
+            <input
+              type="text"
+              id="verificationCode"
+              placeholder="Six-digit code"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              pattern="[0-9]{6}"
+              maxlength="6"
+              required
+            >
+            <button class="account-button" id="verifyCodeButton" type="submit">
+              Verify and Sign In
+            </button>
+          </form>
+          <button class="account-secondary" id="changeEmailButton" type="button">
+            Use a different email
+          </button>
+        </div>
+      </div>
+
+      <div id="accountSignedIn" class="hidden">
+        <h2>You're signed in</h2>
+        <p id="signedInEmail"></p>
+        <p>Your private OPEN-SCOPE account session is active.</p>
+        <button class="account-secondary" id="signOutButton" type="button">
+          Sign Out
+        </button>
+      </div>
+
+      <div class="account-message" id="accountMessage" role="status" aria-live="polite"></div>
+    </section>
 
     <section class="search-section">
       <h2>Explore the world of information</h2>
@@ -425,12 +524,197 @@
     const SEARCH_ENDPOINT =
       "https://open-scope-search.juanrdelgado8.workers.dev/search";
 
+    const ACCOUNT_ENDPOINT =
+      "https://open-scope-accounts.juanrdelgado8.workers.dev";
+
+    // Existing search interface
     const searchForm = document.getElementById("searchForm");
     const searchInput = document.getElementById("searchInput");
     const searchButton = document.getElementById("searchButton");
     const statusBox = document.getElementById("status");
     const resultsBox = document.getElementById("results");
 
+    // Account interface
+    const accountSignedOut = document.getElementById("accountSignedOut");
+    const accountSignedIn = document.getElementById("accountSignedIn");
+    const accountEmail = document.getElementById("accountEmail");
+    const emailForm = document.getElementById("emailForm");
+    const codeSection = document.getElementById("codeSection");
+    const verificationCode = document.getElementById("verificationCode");
+    const accountMessage = document.getElementById("accountMessage");
+    const requestCodeButton = document.getElementById("requestCodeButton");
+    const verifyCodeButton = document.getElementById("verifyCodeButton");
+    const signedInEmail = document.getElementById("signedInEmail");
+
+    let pendingEmail = "";
+
+    async function accountRequest(path, options = {}) {
+      const response = await fetch(ACCOUNT_ENDPOINT + path, {
+        ...options,
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          ...(options.headers || {})
+        }
+      });
+
+      let data = {};
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error("The account service returned an invalid response.");
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || "The account request could not be completed."
+        );
+      }
+
+      return data;
+    }
+
+    function showSignedOut() {
+      accountSignedOut.classList.remove("hidden");
+      accountSignedIn.classList.add("hidden");
+    }
+
+    function showSignedIn(email) {
+      accountSignedOut.classList.add("hidden");
+      accountSignedIn.classList.remove("hidden");
+      signedInEmail.textContent = email || "Your account";
+      accountMessage.textContent = "";
+    }
+
+    async function checkAccountSession() {
+      try {
+        const data = await accountRequest("/auth/me", {
+          method: "GET",
+          headers: {}
+        });
+
+        if (data.authenticated && data.account) {
+          showSignedIn(data.account.email);
+        } else {
+          showSignedOut();
+        }
+      } catch {
+        showSignedOut();
+      }
+    }
+
+    emailForm.addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      const email = accountEmail.value.trim();
+
+      if (!email) return;
+
+      pendingEmail = email;
+      requestCodeButton.disabled = true;
+      accountMessage.textContent = "Requesting your sign-in code...";
+
+      try {
+        const data = await accountRequest("/auth/request-code", {
+          method: "POST",
+          body: JSON.stringify({ email })
+        });
+
+        codeSection.classList.remove("hidden");
+        accountMessage.textContent =
+          data.message || "If this address can receive a sign-in code, one will be sent.";
+        verificationCode.focus();
+
+      } catch (error) {
+        accountMessage.textContent = error.message;
+      } finally {
+        requestCodeButton.disabled = false;
+      }
+    });
+
+    document.getElementById("verifyForm").addEventListener(
+      "submit",
+      async function(event) {
+        event.preventDefault();
+
+        const code = verificationCode.value.trim();
+
+        if (!/^\d{6}$/.test(code)) {
+          accountMessage.textContent = "Enter the six-digit verification code.";
+          return;
+        }
+
+        verifyCodeButton.disabled = true;
+        accountMessage.textContent = "Verifying your code...";
+
+        try {
+          await accountRequest("/auth/verify-code", {
+            method: "POST",
+            body: JSON.stringify({
+              email: pendingEmail,
+              code
+            })
+          });
+
+          await checkAccountSession();
+
+          if (!accountSignedIn.classList.contains("hidden")) {
+            accountMessage.textContent = "You are signed in successfully.";
+          } else {
+            accountMessage.textContent =
+              "The code was accepted, but your session could not be confirmed. Please try again.";
+          }
+
+        } catch (error) {
+          accountMessage.textContent = error.message;
+        } finally {
+          verifyCodeButton.disabled = false;
+        }
+      }
+    );
+
+    document.getElementById("changeEmailButton").addEventListener(
+      "click",
+      function() {
+        codeSection.classList.add("hidden");
+        verificationCode.value = "";
+        pendingEmail = "";
+        accountMessage.textContent = "";
+        accountEmail.focus();
+      }
+    );
+
+    document.getElementById("signOutButton").addEventListener(
+      "click",
+      async function() {
+        const button = document.getElementById("signOutButton");
+        button.disabled = true;
+        accountMessage.textContent = "Signing out...";
+
+        try {
+          await accountRequest("/auth/logout", {
+            method: "POST",
+            body: JSON.stringify({})
+          });
+
+          showSignedOut();
+          codeSection.classList.add("hidden");
+          verificationCode.value = "";
+          pendingEmail = "";
+          accountMessage.textContent = "You have signed out.";
+
+        } catch (error) {
+          accountMessage.textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      }
+    );
+
+    // Check for an existing account session when the page loads.
+    checkAccountSession();
+
+    // Existing OPEN-SCOPE search behavior
     searchForm.addEventListener("submit", async function(event) {
       event.preventDefault();
 
@@ -526,6 +810,7 @@
 
 </body>
 </html>
+
 
 
 
