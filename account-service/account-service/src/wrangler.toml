@@ -1,5 +1,5 @@
 name = "open-scope-accounts"
-main = "src/index.js"
+main = "index.js"
 compatibility_date = "2026-12-28"
 workers_dev = true
 
